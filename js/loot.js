@@ -15,7 +15,7 @@ import { ITEMS, LOOT_ITEMS } from './shop.js';
 import { cosBonus } from './bonus.js';
 import { eventFreeBonus, feveActive } from './season.js';
 import { parisDate } from './wallet.js';
-import { recordBonus } from './records.js';
+import { recordBonus, legendBonus } from './records.js';
 export const FEVE_PRIZE = 25000; // V42 : la fève de la galette des rois
 
 const COS_CAT = { frame: 'Cadre', title: 'Titre', cardback: 'Dos de cartes', theme: 'Thème de slot', effect: 'Effet de victoire' };
@@ -459,6 +459,9 @@ export function initLoot(wallet) {
     // records détenus : +5 % chacun (V32)
     const rb = recordBonus();
     if (rb > 0) { const x = Math.round(amount * rb); if (x > 0) { wallet.credit('record', x, { game }); extra += x; } }
+    // V42 : podium de ce mini-jeu à la saison passée (+25 / +15 / +10 % sur ce jeu, toute la saison)
+    const lb = legendBonus(game);
+    if (lb > 0) { const x = Math.round(amount * lb); if (x > 0) { wallet.credit('legend', x, { game }); extra += x; } }
     // V42 : événements de la saison (Réveillon, Chandeleur, happy hours : gains des mini-jeux ×2) sur le gain de base
     const ev = eventFreeBonus();
     if (ev > 0) { const x = Math.round(amount * ev); if (x > 0) { wallet.credit('event', x, { game }); extra += x; } }

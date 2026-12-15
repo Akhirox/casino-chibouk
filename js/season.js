@@ -1,5 +1,5 @@
 // Saisons (V42) : le casino vit au rythme des vraies saisons. À chaque nouvelle saison, solde, coffre, rang VIP,
-// bonus des caisses et ferme repartent de zéro ; cosmétiques, succès, records, tags et statistiques à vie restent.
+// bonus des caisses et ferme repartent de zéro ; cosmétiques, succès, tags et statistiques à vie restent ; les records des mini-jeux repartent aussi de zéro (records.js).
 // Tout le contenu d'une saison (événements, paliers de la ferme) est daté ici et se débloque tout seul.
 import { CONFIG } from './config.js';
 import { parisDate } from './wallet.js';
@@ -61,10 +61,12 @@ export const seasonWagered = (p) => Math.max(0, ((p && p.stats && p.stats.totalW
 // Gains hors casino (mini-jeux, quêtes, succès, ferme, rakeback…) : tout ce qui entre, moins les gains de jeu et les virements
 const freeFlow = (st) => flows(st).inflow - (st.totalWon || 0) - (st.transfersReceived || 0);
 // Point de départ des stats de la saison (p.sst), posé au passage de saison ; absent en saison 1 (tout compte)
+// Compteurs des records (Pinpoint, casse-briques) : seule la progression de la saison compte (records.js)
+export const COUNTER_STATS = ['pinpointClue1', 'breakerLevels'];
 function statsSnap(p) {
   const st = p.stats || {}, g = {};
   for (const [k, v] of Object.entries(st.games || {})) g[k] = (v && v.rounds) || 0;
-  return { rounds: st.rounds || 0, won: st.totalWon || 0, bw: st.biggestWin || 0, free: freeFlow(st), g, at: Date.now() };
+  return { rounds: st.rounds || 0, won: st.totalWon || 0, bw: st.biggestWin || 0, free: freeFlow(st), g, c: Object.fromEntries(COUNTER_STATS.map((k) => [k, st[k] || 0])), at: Date.now() };
 }
 // Statistiques de la saison qui se termine, pour le récap de fin de saison
 function seasonStats(p) {
@@ -80,10 +82,13 @@ function seasonStats(p) {
     achS: Object.values((p.ach && p.ach.u) || {}).filter((t) => !t0 || (typeof t === 'number' && t >= t0)).length,
   };
 }
-// Résumé de la saison qui se termine, gardé pour toujours dans p.seasons[n]
-function archiveOf(p) {
+// Ajouts à l'archive venus d'autres modules (records des mini-jeux : records.js), sans dépendance circulaire
+const archiveHooks = [];
+export const onArchive = (fn) => archiveHooks.push(fn);
+// Résumé de la saison n qui se termine, gardé pour toujours dans p.seasons[n]
+function archiveOf(p, n) {
   const f = p.farm || {};
-  return {
+  const a = {
     fortune: Math.floor((p.balance || 0) + Math.max(0, p.vault || 0)),
     balance: Math.floor(p.balance || 0), vault: Math.floor(Math.max(0, p.vault || 0)),
     wagered: Math.floor(seasonWagered(p)),
@@ -92,15 +97,17 @@ function archiveOf(p) {
     st: seasonStats(p), // V42 : récap de fin de saison
     at: Date.now(),
   };
+  for (const fn of archiveHooks) { try { fn(p, a, n); } catch (e) { console.error(e); } }
+  return a;
 }
-const played = (p) => ((p.stats && p.stats.rounds) || 0) > 0 || !!(p.farm && p.farm.v) || (p.balance || 0) !== CONFIG.START_BALANCE;
+const played = (p) => ((p.stats && p.stats.rounds) || 0) > 0 || !!(p.farm && p.farm.v) || (p.balance || 0) !== CONFIG.START_BALANCE || Object.keys((p.stats && p.stats.rec) || {}).length > 0;
 
 // À appeler juste après l'ouverture du portefeuille. Renvoie { from, to, archive } si la saison vient de changer.
 export function enterSeason(wallet) {
   const p = wallet.p, cur = current(), was = seasonOfProfile(p);
   if (was >= cur.n) return null;
   if ((p.vault || 0) > 0) wallet.accrueVault();
-  const archive = played(p) ? archiveOf(p) : null;
+  const archive = played(p) ? archiveOf(p, was) : null;
   if (archive) p.seasons = { ...(p.seasons || {}), [was]: archive };
   p.sst = statsSnap(p); // les stats de la nouvelle saison partent d'ici
   const st = p.stats || {};
@@ -130,7 +137,7 @@ export function enterSeason(wallet) {
 // (un profil qui n'a pas changé de saison n'a plus bougé depuis : ses chiffres sont figés).
 export function seasonData(r, n) {
   if (r.seasons && r.seasons[n]) return r.seasons[n];
-  if (seasonOfProfile(r) === n && n !== current().n) return archiveOf(r);
+  if (seasonOfProfile(r) === n && n !== current().n) return archiveOf(r, n);
   return null;
 }
 // Classement des fermes d'une saison terminée : prestige, puis bananes récoltées

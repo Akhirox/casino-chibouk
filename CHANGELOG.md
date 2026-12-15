@@ -8,7 +8,7 @@ Le même contenu est visible sur le site, page « Nouveautés » (menu du pseudo
 
 - Le casino vit maintenant au rythme des vraies saisons. La saison 2, l'Hiver, dure jusqu'au 21 mars 2027.
 - Tout le monde repart avec 10 000 Brundles : solde, coffre, rang VIP, bonus des caisses et ferme recommencent à zéro.
-- Tu gardes pour toujours tes cosmétiques, tes succès, tes records, tes tags et tes statistiques.
+- Tu gardes pour toujours tes cosmétiques, tes succès, tes tags et tes statistiques.
 - Le rang VIP se calcule sur ce que tu mises pendant la saison : les bonus de passage de rang se regagnent à chaque saison.
 
 ### Ton récap de fin de saison
@@ -17,6 +17,12 @@ Le même contenu est visible sur le site, page « Nouveautés » (menu du pseudo
 - Fortune finale, total misé, bilan des jeux, parties jouées, plus gros gain, jeu préféré, gains gratuits et succès débloqués.
 - Tes récompenses : bonus de production de la ferme, titres et cadre exclusifs.
 - Tu peux le revoir quand tu veux avec le bouton « Mon récap » du Panthéon (page Classements).
+
+### Records des mini-jeux : nouvelle course
+
+- Tous les records des mini-jeux repartent de zéro : chaque saison, tout le monde peut viser le titre.
+- Le podium de chaque mini-jeu de la saison 1 gagne un bonus sur ce jeu pendant tout l'hiver : +25 % pour le 1er, +15 % pour le 2e, +10 % pour le 3e.
+- Le palmarès des records de la saison 1 (podium de chaque jeu et roi des mini-jeux) est gardé dans le Panthéon, et tes podiums sont dans ton récap.
 
 ### Le Panthéon de la saison 1 (page Classements)
 

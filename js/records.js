@@ -8,10 +8,19 @@
 //   t  : chrono en ms, arrondi au centième (plus petit = mieux), at : date du record (le premier l'emporte).
 // Les anciens records (avant le chrono) restent valables tant que personne ne fait mieux (« legacy »).
 // Calculé à partir de la liste des joueurs déjà gardée pour les classements (aucune lecture en plus).
+//
+// V42 : les records sont remis à zéro à chaque saison. Seuls comptent les résultats datés de la saison en cours
+// (en saison 1, tout compte, anciens records compris). Au passage de saison, les meilleurs résultats de la saison
+// qui se termine sont gardés dans l'archive (p.seasons[n].rec) : c'est le palmarès du Panthéon, et le podium de
+// chaque mini-jeu y gagne un bonus sur ce jeu pendant toute la saison suivante (LEGEND_BONUS).
 import { esc, fmt } from './ui.js';
 import { icon } from './art.js';
+import { parisDate } from './wallet.js';
+import { current, seasonAt, seasonByN, seasonOfProfile, onArchive } from './season.js';
 
 export const RECORD_BONUS = 0.05, RECORD_CAP = 0.5;
+// Podium d'un mini-jeu à la saison passée : bonus sur les gains de CE jeu pendant toute la saison suivante
+export const LEGEND_BONUS = [0.25, 0.15, 0.10];
 const S = (s, k) => (s && s[k]) || 0;
 const LV = ['Facile', 'Moyen', 'Difficile'];
 
@@ -88,9 +97,12 @@ function cmpCore(c, a, b) {
 // avec la date : le premier à l'avoir fait l'emporte (les anciens records, sans date, comptent comme les plus anciens)
 const cmpFull = (c, a, b) => cmpCore(c, a, b) || ((b.at || 0) - (a.at || 0));
 
-// meilleur résultat d'un joueur (record chronométré ou ancien record)
-export function entryOf(c, s) {
+// Saison d'un résultat (date du record, heure de Paris) ; les anciens records sans date sont de la saison 1
+const seasonOfEntry = (e) => (e && e.at ? seasonAt(parisDate(new Date(e.at))).n : 1);
+// meilleur résultat d'un joueur pour la saison n (par défaut la saison en cours)
+export function entryOf(c, s, n = current().n) {
   if (typeof c === 'string') c = CAT[c];
+  if (n > 1) { const r = s && s.rec && s.rec[c.k]; return r && seasonOfEntry(r) === n ? r : null; } // V42 : records de la saison seulement
   const r = s && s.rec && s.rec[c.k];
   let old = null; try { old = c.legacy ? c.legacy(s || {}) : null; } catch {}
   if (!r) return old;
@@ -123,24 +135,70 @@ export function submitRecord(wallet, k, e) {
   return { pb, best: pb ? e : cur, prev: cur };
 }
 // Compteurs (série au Mot du jour, Pinpoint, casse-briques) : date à laquelle la valeur a été atteinte
+// À partir de la saison 2, la valeur ne compte que ce qui a été fait pendant la saison : compteurs moins leur valeur
+// au passage de saison (p.sst.c), et pour le Mot du jour la série en cours, limitée aux jours de la saison.
 let counterSeen = null;
+const DAY = 86400000;
+const seasonDays = () => Math.floor((Date.parse(parisDate() + 'T12:00:00Z') - Date.parse(current().from + 'T12:00:00Z')) / DAY) + 1;
+function counterValue(c, p) {
+  const st = p.stats || {};
+  if (current().n === 1) return S(st, c.count);
+  if (c.k === 'motus') return Math.min(S(st, 'motusStreak'), seasonDays());
+  return Math.max(0, S(st, c.count) - S(p.sst && p.sst.c, c.count));
+}
 export function trackCounters(wallet) {
-  const snap = () => Object.fromEntries(RECORD_CATS.filter((c) => c.count).map((c) => [c.k, S(wallet.stats, c.count)]));
+  const snap = () => Object.fromEntries(RECORD_CATS.filter((c) => c.count).map((c) => [c.k, counterValue(c, wallet.p)]));
   counterSeen = snap();
   return wallet.on(() => {
     let changed = false;
     for (const c of RECORD_CATS) {
       if (!c.count) continue;
-      const v = S(wallet.stats, c.count);
-      if (v > (counterSeen[c.k] || 0)) { wallet.stats.rec = { ...(wallet.stats.rec || {}), [c.k]: { v, at: Date.now() } }; changed = true; }
+      const v = counterValue(c, wallet.p), cur = entryOf(c, wallet.stats);
+      if (v > (counterSeen[c.k] || 0) && (!cur || v > (cur.v || 0))) { wallet.stats.rec = { ...(wallet.stats.rec || {}), [c.k]: { v, at: Date.now() } }; changed = true; }
       counterSeen[c.k] = v;
     }
     if (changed) recompute();
   });
 }
 
+// ——— saisons passées : palmarès et podiums ———
+// Meilleurs résultats d'un profil pour la saison n (gardés dans son archive au passage de saison)
+export function recSnap(st, n) {
+  const out = {};
+  for (const c of RECORD_CATS) { const e = entryOf(c, st || {}, n); if (e && ((e.v || 0) > 0 || e.t != null)) out[c.k] = e; }
+  return out;
+}
+onArchive((p, a, n) => { a.rec = recSnap(p.stats, n); });
+// Résultat d'un joueur dans un mini-jeu pour une saison terminée : son archive, ou son profil figé s'il n'est pas revenu depuis
+export function pastEntry(c, r, n) {
+  const a = r.seasons && r.seasons[n];
+  if (a) return a.rec ? a.rec[c.k] || null : null;
+  return seasonOfProfile(r) === n ? entryOf(c, r.stats || {}, n) : null;
+}
+// Podium de chaque mini-jeu pour la saison n : [{ c, top: [{ uid, pseudo, e, txt, bonus }] }]
+export function seasonPodiums(rows, n) {
+  const last = n === current().n - 1;
+  return RECORD_CATS.map((c) => {
+    const list = [];
+    for (const r of rows || []) {
+      if (r.banned) continue;
+      const e = pastEntry(c, r, n);
+      if (e && ((e.v || 0) > 0 || e.t != null)) list.push({ uid: r.uid, pseudo: r.pseudo, r, e });
+    }
+    list.sort((a, b) => cmpFull(c, b.e, a.e) || (String(a.uid) < String(b.uid) ? -1 : 1));
+    return { c, top: list.slice(0, 3).map((x, i) => ({ ...x, txt: entryText(c, x.e), bonus: last ? LEGEND_BONUS[i] || 0 : 0 })) };
+  }).filter((x) => x.top.length);
+}
+// Nombre de records (1re place) par joueur pour la saison n, du plus titré au moins titré
+export function seasonKings(pods) {
+  const by = new Map();
+  for (const x of pods) { const t = x.top[0]; const k = by.get(t.uid) || { uid: t.uid, pseudo: t.pseudo, r: t.r, n: 0, games: [] }; k.n++; k.games.push(x.c.name); by.set(t.uid, k); }
+  return [...by.values()].sort((a, b) => b.n - a.n || a.pseudo.localeCompare(b.pseudo));
+}
+
 // ——— détenteurs ———
 let holders = new Map(); // k → { uid, pseudo, txt, e }
+let legends = new Map(); // k → { rank, bonus } : podiums du joueur connecté à la saison passée
 let myUid = null, lastRows = null;
 const subs = new Set();
 export function onRecords(cb) { subs.add(cb); return () => subs.delete(cb); }
@@ -161,6 +219,10 @@ function recompute() {
     if (best) next.set(c.k, best);
   }
   holders = next;
+  // podiums de la saison passée (figés : ne changent plus)
+  const prev = current().n - 1, lg = new Map();
+  if (prev >= 1 && myUid) for (const x of seasonPodiums(lastRows, prev)) { const i = x.top.findIndex((t) => t.uid === myUid); if (i >= 0 && x.top[i].bonus > 0) lg.set(x.c.k, { rank: i + 1, bonus: x.top[i].bonus }); }
+  legends = lg;
   subs.forEach((cb) => { try { cb(); } catch (e) { console.error(e); } });
 }
 export const recordsOf = (uid) => RECORD_CATS.filter((c) => holders.get(c.k) && holders.get(c.k).uid === uid).map((c) => ({ ...c, txt: holders.get(c.k).txt }));
@@ -168,6 +230,12 @@ export const recordHolder = (k) => holders.get(k) || null;
 // bonus du joueur connecté : +5 % par record, au plus +50 %
 export const recordBonus = () => (myUid ? Math.min(RECORD_CAP, RECORD_BONUS * recordsOf(myUid).length) : 0);
 export const recordCount = () => (myUid ? recordsOf(myUid).length : 0);
+// bonus « podium de la saison passée » du joueur connecté sur ce mini-jeu (0 sinon)
+export const legendOf = (game) => legends.get(game) || null;
+export const legendBonus = (game) => { const l = legends.get(game); return l ? l.bonus : 0; };
+export const legendList = () => RECORD_CATS.filter((c) => legends.get(c.k)).map((c) => ({ c, ...legends.get(c.k) }));
+const ORD = (r) => (r === 1 ? '1er' : r + 'e');
+export const legendText = (l) => `${ORD(l.rank)} de la saison ${current().n - 1} : +${Math.round(l.bonus * 100)} % sur ce jeu`;
 
 // Ligne « record » d'un jeu (page du jeu) : détenteur et meilleur résultat du joueur
 export function recordLineHTML(k, wallet) {
@@ -175,9 +243,10 @@ export function recordLineHTML(k, wallet) {
   if (!c) return '';
   const h = holders.get(k), mine = entryOf(c, wallet.stats);
   const me = h && h.uid === wallet.uid;
+  const lg = legends.get(k), lgHTML = lg ? `<small class="gl-legend">${icon('medal')}${esc(legendText(lg))} toute la saison</small>` : '';
   if (!lastRows) return mine ? `<div class="gl-rec">${icon('trophy')}<div><b>Ton record : ${esc(entryText(c, mine))}</b></div></div>` : ''; // liste des joueurs pas encore lue
   return `<div class="gl-rec">${icon('trophy')}<div><b>Record : ${h ? `${esc(h.txt)} <small>par ${me ? 'toi' : esc(h.pseudo)}</small>` : 'personne pour l\'instant'}</b>
-    ${!me ? `<small>Ton meilleur : ${mine ? esc(entryText(c, mine)) : '—'}</small>` : '<small>+5 % sur tes gains de mini-jeux et de défis tant que tu le gardes</small>'}</div></div>`;
+    ${!me ? `<small>Ton meilleur cette saison : ${mine ? esc(entryText(c, mine)) : '—'}</small>` : '<small>+5 % sur tes gains de mini-jeux et de défis tant que tu le gardes</small>'}${lgHTML}</div></div>`;
 }
 // Petit texte de fin de partie : record perso battu, et record à battre
 export function recordEndHTML(k, res, wallet) {

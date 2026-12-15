@@ -3,7 +3,7 @@ import { vipOf, permBonus, wheelPerm } from './progress.js';
 import { seasonWagered } from './season.js';
 import { boostMult, chalBoost, lootPerm } from './loot.js';
 import { cosBonus } from './bonus.js';
-import { recordBonus, recordCount } from './records.js';
+import { recordBonus, recordCount, legendOf } from './records.js';
 import { fmt, esc } from './ui.js';
 import { coinSVG } from './art.js';
 
@@ -24,7 +24,9 @@ export function freeInfo(game = '') {
   if (cb > 0) parts.push(['Cadre équipé', pf(cb)]);
   const rb = recordBonus();
   if (rb > 0) parts.push([`Records détenus (${recordCount()})`, pf(rb)]);
-  return { mult: fm * (boost + cb + rb), parts };
+  const lg = legendOf(game), lb = lg ? lg.bonus : 0;
+  if (lb > 0) parts.push([`Podium de la saison passée (${lg.rank === 1 ? '1er' : lg.rank + 'e'})`, pf(lb)]);
+  return { mult: fm * (boost + cb + rb + lb), parts };
 }
 // Quêtes du jour : VIP × bonus permanent × titre équipé
 export function questInfo() {

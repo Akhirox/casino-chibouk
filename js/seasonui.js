@@ -11,6 +11,7 @@ import { giftLabel } from './gifts.js';
 import { avatarHTML, GAME_NAMES } from './profile.js';
 import { titleHTML, ITEMS } from './shop.js';
 import * as S from './season.js';
+import { seasonPodiums, seasonKings, LEGEND_BONUS } from './records.js';
 
 /* ------------------------------ Bandeau de la saison ------------------------------ */
 const pct = (x) => `+${Math.round(x * 100)} %`;
@@ -126,9 +127,23 @@ export function pantheonHTML(rows, w) {
         ${farms.slice(0, 20).map((x, i) => `<tr class="${x.r.uid === w.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${esc(x.r.uid)}">${avatarHTML(x.r, 'av-sm')}${esc(x.r.pseudo)}</button></td><td class="r"><b>${x.d.farm.pr}</b></td><td class="r">${fmt(x.d.farm.tot)}</td>${n === cur.n - 1 ? `<td class="r">${S.heirBonusOf(i + 1, x.d.farm.pr) ? `<b class="gold">${pct(S.heirBonusOf(i + 1, x.d.farm.pr))}</b>` : '—'}</td>` : ''}</tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">Aucune ferme.</p>'}</div>
       <div><h4>${icon('trophy')}Les plus grosses fortunes</h4>
-      ${rich.length ? `<ol class="pt-rich">${rich.map((x, i) => `<li class="${x.r.uid === w.uid ? 'me' : ''}"><span class="rank r${i + 1}">${i + 1}</span><button type="button" class="pl-link" data-player="${esc(x.r.uid)}">${esc(x.r.pseudo)}</button><b>${fmt(x.d.fortune)}</b></li>`).join('')}</ol>` : '<p class="muted">—</p>'}</div></div>`;
+      ${rich.length ? `<ol class="pt-rich">${rich.map((x, i) => `<li class="${x.r.uid === w.uid ? 'me' : ''}"><span class="rank r${i + 1}">${i + 1}</span><button type="button" class="pl-link" data-player="${esc(x.r.uid)}">${esc(x.r.pseudo)}</button><b>${fmt(x.d.fortune)}</b></li>`).join('')}</ol>` : '<p class="muted">—</p>'}</div></div>
+      ${miniPodiumsHTML(all, n, w)}`;
   }
   return out || '<p class="muted">Le Panthéon se remplira à la fin de la première saison.</p>';
+}
+// Records des mini-jeux d'une saison terminée : podium de chaque jeu et roi des mini-jeux
+function miniPodiumsHTML(all, n, w) {
+  const pods = seasonPodiums(all, n);
+  if (!pods.length) return '';
+  const kings = seasonKings(pods), last = n === S.current().n - 1;
+  const who = (t) => t ? `<button type="button" class="pl-link ${t.uid === w.uid ? 'me' : ''}" data-player="${esc(t.uid)}">${esc(t.pseudo)}</button><small>${esc(t.txt)}</small>` : '<span class="muted">—</span>';
+  return `<div class="pt-mini"><h4>${icon('trophy')}Records des mini-jeux</h4>
+    <p class="pt-king">${icon('medal')}<span>Roi des mini-jeux : <b class="gold">${esc(kings[0].pseudo)}</b> avec ${kings[0].n} record${kings[0].n > 1 ? 's' : ''}${kings[1] ? ` · puis ${kings.slice(1, 3).map((k) => `${esc(k.pseudo)} (${k.n})`).join(', ')}` : ''}</span></p>
+    ${last ? `<p class="muted pt-mini-note">Le podium de chaque jeu gagne un bonus sur ce jeu toute la ${esc(S.seasonLabel(S.current()))} : +${LEGEND_BONUS.map((b) => Math.round(b * 100)).join(' / +')} % pour le 1er, le 2e et le 3e. Les records de la nouvelle saison repartent de zéro.</p>` : ''}
+    <div class="tbl-scroll"><table class="tbl pt-tbl pt-mini-tbl"><thead><tr><th>Jeu</th><th>${ord(1)}</th><th>${ord(2)}</th><th>${ord(3)}</th></tr></thead><tbody>
+      ${pods.map((x) => `<tr class="${x.top.some((t) => t.uid === w.uid) ? 'me' : ''}"><td><b>${esc(x.c.name)}</b></td>${[0, 1, 2].map((i) => `<td class="pt-pod pt-pod${i + 1}">${who(x.top[i])}</td>`).join('')}</tr>`).join('')}
+    </tbody></table></div></div>`;
 }
 export const HEIR_TEXT = `Héritage de la saison 1 : production de la ferme +30 % pour la 1re ferme, +20 % pour la 2e, +15 % pour la 3e, +10 % pour la 4e et la 5e, +5 % pour toutes les autres fermes qui ont fait au moins un prestige. Valable toute la saison. Titres exclusifs selon le rang.`;
 
@@ -144,7 +159,8 @@ export function welcomeHTML(w, info) {
     <h4>${icon('snow')} Ce qui change</h4>
     <ul class="ws-list">
       <li>Tout le monde repart avec <b>${fmt(S.SEASON_START_BALANCE)} ${CUR}</b> : solde, coffre, rang VIP, bonus des caisses et <b>ferme</b> remis à zéro.</li>
-      <li>Tu gardes pour toujours : cosmétiques, succès, records, tags et statistiques.</li>
+      <li>Tu gardes pour toujours : cosmétiques, succès, tags et statistiques.</li>
+      <li><b>Records des mini-jeux remis à zéro</b> : tout le monde repart pour le titre. Le podium de chaque mini-jeu de la saison passée gagne +25 %, +15 % ou +10 % sur ce jeu toute la saison (palmarès dans le Panthéon).</li>
       <li>Ferme : prestige 3 au plus la première semaine, puis 2 paliers de plus chaque lundi. La course dure toute la saison, jusqu'au ${S.frDate(s.to)}.</li>
       <li>Nouveau : <b>Lac gelé</b> (casino) et <b>Boule de neige</b> (mini-jeu), succès du jour, calendrier de l'hiver jusqu'à Noël et événements tout l'hiver.</li>
       <li>Coffre : 3 % d'intérêts par jour (jusqu'à 6 % avec les bonus). Le jackpot commun de la slot disparaît.</li>
@@ -187,12 +203,19 @@ export function recapData(w, n, rows) {
   const heir = n === S.current().n - 1 ? S.heirBonusOf(fr, a.farm ? a.farm.pr : 0) : 0;
   // cosmétiques exclusifs gagnés (saison 1 : titres et cadre selon le rang de la ferme)
   const items = n === 1 ? ITEMS.filter((i) => i.unlock && (i.unlock.s1 || (i.unlock.s1farm && fr >= 1 && (i.unlock.exact ? fr === i.unlock.s1farm : fr <= i.unlock.s1farm)))) : [];
-  return { a, st: a.st || {}, fr, frOf: farms.length, rr, rrOf: rich.length, best, heir, items, trophy: trophyOf(best === Infinity ? 0 : best) };
+  // podiums des mini-jeux (records de la saison) et bonus gagnés pour la saison suivante
+  const pods = seasonPodiums(all, n), kings = seasonKings(pods);
+  const minis = [];
+  for (const x of pods) { const i = x.top.findIndex((t) => t.uid === w.uid); if (i >= 0) minis.push({ c: x.c, rank: i + 1, txt: x.top[i].txt, bonus: x.top[i].bonus }); }
+  minis.sort((a, b) => a.rank - b.rank);
+  const king = kings[0] && kings[0].uid === w.uid ? kings[0].n : 0;
+  return { a, st: a.st || {}, fr, frOf: farms.length, rr, rrOf: rich.length, best, heir, items, minis, king, trophy: trophyOf(best === Infinity ? 0 : best) };
 }
 
 export function recapHTML(w, n, d) {
   const s = S.seasonByN(n), a = d.a, st = d.st, t = d.trophy;
-  const headline = d.fr >= 1 && d.fr <= 3 ? FARM_TITLE[d.fr - 1] : d.best === 1 ? 'Plus grosse fortune de la saison' : d.best <= 10 ? 'Dans le top 10' : 'Pionnier de la saison';
+  const headline = d.fr >= 1 && d.fr <= 3 ? FARM_TITLE[d.fr - 1] : d.best === 1 ? 'Plus grosse fortune de la saison' : d.king ? 'Roi des mini-jeux' : d.best <= 10 ? 'Dans le top 10' : 'Pionnier de la saison';
+  const minis = d.minis || [], recs = minis.filter((m) => m.rank === 1).length;
   const tile = (ic, label, val, sub = '', cls = '') => `<div class="rc-tile ${cls}">${icon(ic)}<span>${label}</span><b ${typeof val === 'number' ? `data-count="${val}"` : ''}>${typeof val === 'number' ? '0' : val}</b>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const net = st.net || 0;
   return `<div class="rc-pop">
@@ -214,8 +237,11 @@ export function recapHTML(w, n, d) {
       ${tile('gift', 'Gains gratuits', st.free || 0, 'mini-jeux, quêtes, succès, ferme…')}
       ${tile('medal', 'Succès débloqués', st.achS != null ? st.achS : a.ach, `${a.ach} au total`)}
     </div>
+    ${minis.length ? `<div class="rc-minis"><h4>${icon('trophy')} Tes podiums de mini-jeux${recs ? ` <small>${recs} record${recs > 1 ? 's' : ''}${d.king ? ' · roi des mini-jeux' : ''}</small>` : ''}</h4>
+      <div class="rc-minis-list">${minis.map((m) => `<div class="rc-mini rc-mini${m.rank}"><span class="rank r${m.rank}">${m.rank}</span><div><b>${esc(m.c.name)}</b><small>${esc(m.txt)}</small></div>${m.bonus ? `<em>+${Math.round(m.bonus * 100)} %</em>` : ''}</div>`).join('')}</div></div>` : ''}
     <div class="rc-rewards"><h4>${icon('gift')} Tes récompenses</h4>
       ${d.heir ? `<div class="rc-heir"><b>${pct(d.heir)}</b><span>de production pour ta ferme pendant toute la ${esc(S.seasonLabel(S.current()))}</span></div>` : '<p class="muted">Pas de bonus de ferme cette fois : fais au moins un prestige la saison prochaine !</p>'}
+      ${minis.some((m) => m.bonus) ? `<div class="rc-heir rc-heir-mini"><b>${minis.filter((m) => m.bonus).length} jeu${minis.filter((m) => m.bonus).length > 1 ? 'x' : ''}</b><span>avec un bonus de gains toute la saison : ${minis.filter((m) => m.bonus).map((m) => `${esc(m.c.name)} +${Math.round(m.bonus * 100)} %`).join(', ')}</span></div>` : ''}
       ${d.items.length ? `<div class="rc-items">${d.items.map((i) => `<span class="rc-item">${icon(i.cat === 'frame' ? 'star' : 'medal')}<span><small>${i.cat === 'frame' ? 'Cadre exclusif' : 'Titre exclusif'}</small><b>${esc(i.name)}</b></span></span>`).join('')}</div><p class="muted rc-note">À équiper dans la boutique (onglets Titres et Cadres).</p>` : ''}
     </div>
     <p class="muted rc-note">Tout est gardé pour toujours dans le Panthéon (page Classements).</p>
