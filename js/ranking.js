@@ -16,21 +16,20 @@ import { inSeason, current, seasonLabel } from './season.js';
 import { pantheonHTML, HEIR_TEXT, openRecap } from './seasonui.js';
 
 export function mount(view, { wallet, backend }) {
-  let alive = true, wkTab = 'cur', players = null, sn = current().n;
+  let alive = true, wkTab = 'cur', players = null, sn = current().n, ptOpen = false;
   const snLabel = () => (sn === 'all' ? 'depuis toujours' : sn === current().n ? seasonLabel(current()) : `Saison ${sn}`);
   view.innerHTML = `
     <div class="game-head"><h1>Classe<span>ments</span></h1><div class="actions"><button class="btn btn-ghost btn-sm" id="lb-refresh">Actualiser</button></div></div>
     <div class="panel rk-seasons"><span class="muted">${icon('calendar')}Mini-jeux, fortunes et meilleures wins :</span>${seasonTabsHTML(sn)}</div>
+    <div class="panel pt-panel" hidden><h2><span class="h-ic">${icon('pantheon')}Panthéon de la <span class="rk-sn"></span></span><button type="button" class="btn btn-ghost btn-sm" id="pt-toggle">${icon('trophy')}Voir le Panthéon</button></h2>
+      <div id="pt-body" hidden><p class="muted wk-note">${HEIR_TEXT}</p><div id="pantheon"></div></div>
+    </div>
     <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement de la semaine</span><span class="seg wk-tabs"><button data-w="cur" class="on">Cette semaine</button><button data-w="prev">Semaine dernière</button></span></h2>
       <p class="muted wk-note">Bénéfice aux jeux de casino (gagné − misé) du lundi au dimanche. Le premier gagne un trophée permanent, affiché sur son profil.</p>
       <div id="wk"><p class="muted">Chargement…</p></div>
       <h3 class="wk-h">Palmarès</h3><div id="wk-hall" class="wk-hall"></div>
     </div>
 
-    <div class="panel pt-panel"><h2><span class="h-ic">${icon('pantheon')}Panthéon des saisons</span></h2>
-      <p class="muted wk-note">${HEIR_TEXT}</p>
-      <div id="pantheon"><p class="muted">Chargement…</p></div>
-    </div>
 
     <div class="panel"><h2><span class="h-ic">${icon('banana')}Les plus belles fermes · ${seasonLabel(current())}</span><a class="btn btn-ghost btn-sm" href="#/farm">Ma ferme</a></h2>
       <div id="farms"><p class="muted">Chargement…</p></div>
@@ -67,9 +66,21 @@ export function mount(view, { wallet, backend }) {
     renderWeek();
     renderFarms();
     syncWeeks(backend, wallet).then(() => alive && renderHall());
-    const pt = $('#pantheon', view);
-    if (pt) { pt.innerHTML = pantheonHTML(players, wallet); pt.querySelectorAll('[data-recap]').forEach((b) => (b.onclick = () => openRecap(wallet, +b.dataset.recap, players))); }
     renderSeason();
+  }
+
+  // Panthéon : seulement dans l'onglet d'une saison terminée, replié derrière un bouton
+  $('#pt-toggle', view).onclick = () => { ptOpen = !ptOpen; renderPantheon(); };
+  function renderPantheon() {
+    const panel = $('.pt-panel', view), body = $('#pt-body', view), pt = $('#pantheon', view);
+    if (!panel) return;
+    const past = typeof sn === 'number' && sn < current().n;
+    panel.hidden = !past;
+    body.hidden = !(past && ptOpen);
+    $('#pt-toggle', view).innerHTML = `${icon('trophy')}${ptOpen ? 'Masquer' : 'Voir le Panthéon'}`;
+    if (!past || !ptOpen || !players) return;
+    pt.innerHTML = pantheonHTML(players, wallet, sn);
+    pt.querySelectorAll('[data-recap]').forEach((b) => (b.onclick = () => openRecap(wallet, +b.dataset.recap, players)));
   }
 
   // V43 : mini-jeux, fortunes et meilleures wins pour la saison choisie (ou depuis toujours)
@@ -77,6 +88,7 @@ export function mount(view, { wallet, backend }) {
     const box = $('#lb', view), bw = $('#bw', view);
     if (!box || !players) return;
     $$('.rk-sn', view).forEach((x) => (x.textContent = snLabel()));
+    renderPantheon();
     mini.render();
     const sp = seasonRows(players, sn, wallet), all = sn === 'all';
     const fort = (r) => r.balance + Math.max(0, r.vault || 0);

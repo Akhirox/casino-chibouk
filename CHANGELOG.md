@@ -8,6 +8,7 @@ Le même contenu est visible sur le site, page « Nouveautés » (menu du pseudo
 
 - Page Stats : des onglets pour voir tes chiffres de la saison en cours, de chaque saison passée ou depuis toujours. Même chose pour les chiffres de tout le casino.
 - Page Classements : mini-jeux, fortunes et meilleures wins par jeu se regardent aussi saison par saison, ou depuis toujours.
+- Le Panthéon ne prend plus toute la page : il se trouve dans l'onglet « Saison 1 » des Classements, derrière le bouton « Voir le Panthéon ».
 - Chaque saison repart de zéro : parties, mises, gains, plus gros gain, meilleurs temps et scores des mini-jeux. Tes records de tous les temps restent dans l'onglet « Depuis toujours ».
 - Les classements à côté de chaque jeu et les chiffres de l'accueil montrent la saison en cours. Ta fiche de profil garde toute ta carrière.
 - Tes succès ne changent pas : ceux déjà débloqués restent, et les compteurs à vie continuent.

@@ -113,12 +113,13 @@ export function journalHTML(rows, w) {
 }
 
 /* ------------------------------ Panthéon (saisons passées) ------------------------------ */
-export function pantheonHTML(rows, w) {
+export function pantheonHTML(rows, w, only = 0) {
   const cur = S.current();
   const me = (r) => (r.uid === w.uid ? { ...r, seasons: w.p.seasons, season: w.p.season } : r);
   const all = rows.map(me);
   let out = '';
   for (let n = cur.n - 1; n >= 1; n--) {
+    if (only && n !== only) continue; // une seule saison (onglet de la page Classements)
     const s = S.seasonByN(n);
     const farms = S.farmRanking(all, n), rich = S.fortuneRanking(all, n).slice(0, 10);
     out += `<h3 class="pt-h">${esc(S.seasonLabel(s))} <small class="muted">${S.frDate(s.from)} → ${S.frDate(s.to)}</small>${S.seasonData(me({ uid: w.uid }), n) ? `<button type="button" class="btn btn-ghost btn-sm pt-recap" data-recap="${n}">${icon('trophy')}Mon récap</button>` : ''}</h3>
