@@ -8,7 +8,7 @@ import { titleHTML } from './shop.js';
 import { vipBadge } from './progress.js';
 import { weekId, prevWeekId } from './wallet.js';
 import { weeklyRows, getWeeks, syncWeeks } from './weekly.js';
-import { GAMES, signed } from './stats.js';
+import { GAMES, signed, seasonRows, seasonTabsHTML, parseSeasonTab } from './stats.js';
 import { hasFarm, snapshot, visit } from './farm.js';
 import { productionPerHour } from './farm-core.js';
 import { miniRankPanel } from './minirank.js';
@@ -16,9 +16,11 @@ import { inSeason, current, seasonLabel } from './season.js';
 import { pantheonHTML, HEIR_TEXT, openRecap } from './seasonui.js';
 
 export function mount(view, { wallet, backend }) {
-  let alive = true, wkTab = 'cur', players = null;
+  let alive = true, wkTab = 'cur', players = null, sn = current().n;
+  const snLabel = () => (sn === 'all' ? 'depuis toujours' : sn === current().n ? seasonLabel(current()) : `Saison ${sn}`);
   view.innerHTML = `
     <div class="game-head"><h1>Classe<span>ments</span></h1><div class="actions"><button class="btn btn-ghost btn-sm" id="lb-refresh">Actualiser</button></div></div>
+    <div class="panel rk-seasons"><span class="muted">${icon('calendar')}Mini-jeux, fortunes et meilleures wins :</span>${seasonTabsHTML(sn)}</div>
     <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement de la semaine</span><span class="seg wk-tabs"><button data-w="cur" class="on">Cette semaine</button><button data-w="prev">Semaine dernière</button></span></h2>
       <p class="muted wk-note">Bénéfice aux jeux de casino (gagné − misé) du lundi au dimanche. Le premier gagne un trophée permanent, affiché sur son profil.</p>
       <div id="wk"><p class="muted">Chargement…</p></div>
@@ -34,19 +36,20 @@ export function mount(view, { wallet, backend }) {
       <div id="farms"><p class="muted">Chargement…</p></div>
     </div>
 
-    <div class="panel"><h2><span class="h-ic">${icon('gift')}Classement des mini-jeux</span></h2>
+    <div class="panel"><h2><span class="h-ic">${icon('gift')}Classement des mini-jeux · <span class="rk-sn"></span></span></h2>
       <div id="minirank"><p class="muted">Chargement…</p></div>
     </div>
 
-    <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement des singes (fortune) · ${seasonLabel(current())}</span></h2>
+    <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement des singes · <span class="rk-sn"></span></span></h2>
       <div id="lb"><p class="muted">Chargement…</p></div>
     </div>
 
-    <div class="panel"><h2><span class="h-ic">${icon('medal')}Meilleures wins par jeu</span></h2>
+    <div class="panel"><h2><span class="h-ic">${icon('medal')}Meilleures wins par jeu · <span class="rk-sn"></span></span></h2>
       <div id="bw" class="bw-grid"><p class="muted">Chargement…</p></div>
       <p class="muted" style="font-size:.78rem;margin:12px 0 0">Plus gros gain encaissé en une seule partie. Les données des autres joueurs sont mises à jour toutes les ${CONFIG.SYNC_INTERVAL_MS / 1000} s environ, et la liste est gardée en cache ${CONFIG.LEADERBOARD_CACHE_MS / 60000} min pour économiser la base de données.</p>
     </div>`;
-  const mini = miniRankPanel($('#minirank', view), { wallet, getRows: () => players });
+  const mini = miniRankPanel($('#minirank', view), { wallet, getRows: () => players && seasonRows(players, sn, wallet) });
+  $$('.rk-seasons [data-sn]', view).forEach((b) => (b.onclick = () => { sn = parseSeasonTab(b.dataset.sn); $$('.rk-seasons [data-sn]', view).forEach((x) => x.classList.toggle('on', x === b)); renderSeason(); }));
   $('#lb-refresh', view).onclick = () => loadLB(true);
   $$('.wk-tabs button', view).forEach((b) => (b.onclick = () => { wkTab = b.dataset.w; $$('.wk-tabs button', view).forEach((x) => x.classList.toggle('on', x === b)); renderWeek(); }));
 
@@ -63,20 +66,29 @@ export function mount(view, { wallet, backend }) {
     if (!alive || !box) return;
     renderWeek();
     renderFarms();
-    mini.render();
     syncWeeks(backend, wallet).then(() => alive && renderHall());
-    const fort = (r) => r.balance + Math.max(0, r.vault || 0);
     const pt = $('#pantheon', view);
     if (pt) { pt.innerHTML = pantheonHTML(players, wallet); pt.querySelectorAll('[data-recap]').forEach((b) => (b.onclick = () => openRecap(wallet, +b.dataset.recap, players))); }
-    // V42 : seuls les joueurs de la saison en cours (les autres sont au Panthéon)
-    const rows = players.filter(inSeason).sort((a, b) => fort(b) - fort(a)).slice(0, CONFIG.LEADERBOARD_SIZE);
-    box.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>#</th><th>Joueur</th><th class="r">Fortune</th><th class="r">Total misé</th><th class="r">Plus gros gain</th><th class="r">Bilan jeux</th><th class="r">Succès</th></tr></thead><tbody>
+    renderSeason();
+  }
+
+  // V43 : mini-jeux, fortunes et meilleures wins pour la saison choisie (ou depuis toujours)
+  function renderSeason() {
+    const box = $('#lb', view), bw = $('#bw', view);
+    if (!box || !players) return;
+    $$('.rk-sn', view).forEach((x) => (x.textContent = snLabel()));
+    mini.render();
+    const sp = seasonRows(players, sn, wallet), all = sn === 'all';
+    const fort = (r) => r.balance + Math.max(0, r.vault || 0);
+    // saison : fortune (de fin de saison pour les saisons passées) ; depuis toujours : total misé
+    const rows = sp.sort((a, b) => (all ? b.stats.totalWagered - a.stats.totalWagered : fort(b) - fort(a))).slice(0, CONFIG.LEADERBOARD_SIZE);
+    box.innerHTML = !rows.length ? '<p class="muted">Personne sur cette période.</p>' : `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>#</th><th>Joueur</th><th class="r">${all ? 'Solde actuel' : sn === current().n ? 'Fortune' : 'Fortune finale'}</th><th class="r">Total misé</th><th class="r">Plus gros gain</th><th class="r">Bilan jeux</th><th class="r">Succès</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${r.uid === wallet.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${r.uid}">${avatarHTML(r.uid === wallet.uid ? { ...r, avatar: wallet.p.avatar } : r, 'av-sm')}${esc(r.pseudo)}${r.uid === wallet.uid ? ' (toi)' : ''}</button> ${vipBadge(r)}${titleHTML(r)}</td>
       <td class="r"><b>${fmt(fort(r))}</b>${r.vault ? `<small class="muted lb-vault" title="dont au coffre">${fmt(r.vault)} au coffre</small>` : ''}</td><td class="r">${fmt(r.stats.totalWagered)}</td><td class="r">${fmt(r.stats.biggestWin)}</td><td class="r">${signed(r.stats.totalWon - r.stats.totalWagered)}</td><td class="r">${r.uid === wallet.uid ? Object.keys((wallet.p.ach && wallet.p.ach.u) || {}).length : Object.keys((r.ach && r.ach.u) || {}).length}</td></tr>`).join('')}
       </tbody></table></div>`;
     // Top 3 des plus gros gains, jeu par jeu
     bw.innerHTML = GAMES.map((g) => {
-      const top = players.map((p) => ({ uid: p.uid, pseudo: p.pseudo, avatar: p.avatar, shop: p.shop, v: (p.stats.games[g.k] && p.stats.games[g.k].biggestWin) || 0 }))
+      const top = sp.map((p) => ({ uid: p.uid, pseudo: p.pseudo, avatar: p.avatar, shop: p.shop, v: (p.stats.games[g.k] && p.stats.games[g.k].biggestWin) || 0 }))
         .filter((x) => x.v > 0).sort((a, b) => b.v - a.v).slice(0, 3);
       return `<div class="bw-card"><div class="bw-head">${icon(g.k)}<b>${g.name}</b></div>
         ${top.length ? `<ol>${top.map((x, i) => `<li class="${x.uid === wallet.uid ? 'me' : ''}"><span class="rank r${i + 1}">${i + 1}</span><button type="button" class="bw-name pl-link" data-player="${x.uid}">${avatarHTML(x, 'av-xs')}${esc(x.pseudo)}</button><b>${money(x.v)}</b></li>`).join('')}</ol>`

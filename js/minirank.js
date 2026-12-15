@@ -4,7 +4,7 @@ import { $, $$, fmt, esc } from './ui.js';
 import { avatarHTML } from './profile.js';
 import { titleHTML } from './shop.js';
 import { icon } from './art.js';
-import { entryOf, entryText, entrySort, recordCat } from './records.js';
+import { entryText, entrySort, recordCat } from './records.js';
 
 const tm = (sec) => { if (!(sec > 0)) return '—'; sec = Math.round(sec); const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} min ${String(s).padStart(2, '0')}` : `${s} s`; };
 const n1 = (x) => (x > 0 ? x.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '—');
@@ -14,7 +14,9 @@ const avgTime = (s, g) => (S(s, g + 'Timed') ? S(s, g + 'Sec') / S(s, g + 'Timed
 // meilleur temps : niveau le plus dur qui a un record
 const LV = ['facile', 'moyen', 'difficile'];
 // record absolu du joueur (même calcul que les records : niveau, score, chrono au centième)
-const recCol = (k) => ['Record', (s) => entrySort(recordCat(k), entryOf(k, s)), (s) => { const e = entryOf(k, s); return e ? esc(entryText(k, e)) : '—'; }, 1];
+// V43 : stats.rec contient déjà les records de la saison affichée (seasonRows, stats.js)
+const recOfS = (k, s) => (s && s.rec && s.rec[k]) || null;
+const recCol = (k) => ['Record', (s) => entrySort(recordCat(k), recOfS(k, s)), (s) => { const e = recOfS(k, s); return e ? esc(entryText(k, e)) : '—'; }, 1];
 
 // Colonnes : [titre, valeur(s) pour le tri, texte affiché, ordre (1 = plus grand d'abord, -1 = plus petit d'abord)]
 const rounds = (g) => ['Parties', (s) => S(s, g + 'Rounds'), (s) => fmt(S(s, g + 'Rounds')), 1];
@@ -80,15 +82,15 @@ export function miniRankPanel(root, { wallet, getRows }) {
     const g = list.find((x) => x.k === game) || ALL;
     const ci = sortCol >= 0 && sortCol < g.cols.length && g.cols[sortCol][3] ? sortCol : g.cols.length - 1;
     const [, key, , dir] = g.cols[ci];
-    // le joueur connecté : ses stats en direct plutôt que celles du cache
-    const rows = rowsAll.map((p) => (p.uid === wallet.uid ? { ...p, stats: wallet.p.stats, shop: wallet.p.shop, tags: wallet.p.tags } : p))
-      .filter((p) => (g.k === '_all' ? MINI_GAMES.some((x) => S(p.stats, x.k + 'Rounds') || S(p.stats, x.k + 'Levels')) : S(p.stats, g.k + 'Rounds') || S(p.stats, g.k + 'Levels')))
+    // lignes déjà prêtes pour la saison choisie (le joueur connecté avec ses données locales)
+    const rows = rowsAll.map((p) => (p.uid === wallet.uid ? { ...p, shop: wallet.p.shop, tags: wallet.p.tags } : p))
+      .filter((p) => (g.k === '_all' ? MINI_GAMES.some((x) => S(p.stats, x.k + 'Rounds') || S(p.stats, x.k + 'Levels')) : S(p.stats, g.k + 'Rounds') || S(p.stats, g.k + 'Levels') || recOfS(g.k, p.stats)))
       .sort((a, b) => { const va = key(a.stats), vb = key(b.stats); return dir > 0 ? vb - va : va - vb; });
     root.innerHTML = `<div class="mr-tabs">${list.map((x) => `<button type="button" data-mr="${x.k}" class="${x.k === g.k ? 'on' : ''}">${esc(x.name)}</button>`).join('')}</div>
       ${rows.length ? `<div class="tbl-scroll"><table class="tbl mr-tbl"><thead><tr><th>#</th><th>Joueur</th>${g.cols.map((c, i) => `<th class="r ${c[3] ? 'sortable' : ''} ${i === ci ? 'sorted' : ''}" ${c[3] ? `data-sort="${i}" title="Trier"` : ''}>${c[0]}${i === ci ? ` <small>${dir > 0 ? '▼' : '▲'}</small>` : ''}</th>`).join('')}</tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${r.uid === wallet.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${r.uid}">${avatarHTML(r.uid === wallet.uid ? { ...r, avatar: wallet.p.avatar } : r, 'av-sm')}${esc(r.pseudo)}</button> ${titleHTML(r)}</td>
         ${g.cols.map((c, j) => `<td class="r${j === ci ? ' mr-key' : ''}">${c[2](r.stats || {})}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`
-        : '<p class="muted">Personne n\'a encore joué à ce jeu.</p>'}
+        : '<p class="muted">Personne n\'a joué à ce jeu sur cette période.</p>'}
       <p class="muted mr-note">${icon('hourglass')}Temps moyen : parties réussies depuis la V28. Clique sur une colonne pour changer le tri.</p>`;
     $$('[data-mr]', root).forEach((b) => (b.onclick = () => { game = b.dataset.mr; sortCol = -1; try { localStorage.setItem('chibouk_minirank', game); } catch {} render(); }));
     $$('[data-sort]', root).forEach((th) => (th.onclick = () => { sortCol = +th.dataset.sort; render(); }));

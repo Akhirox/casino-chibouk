@@ -3388,3 +3388,10 @@ html, body { overflow-x: clip; }
 .rc-heir-mini b { font-size: 1.5rem; }
 .gl-legend { display: flex !important; align-items: center; gap: 4px; color: var(--gold) !important; font-weight: 700; }
 .gl-legend .ic { width: 14px; height: 14px; }
+
+/* V43 : onglets de saison (Stats, Classements) */
+.st-seasons { margin: 0 0 14px; overflow-x: auto; }
+.rk-seasons { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 14px; }
+.rk-seasons > .muted { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
+.rk-seasons > .muted .ic { width: 16px; height: 16px; }
+.season-tabs { flex-wrap: wrap; }

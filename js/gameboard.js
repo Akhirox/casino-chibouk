@@ -5,6 +5,8 @@ import { getPlayers } from './players.js';
 import { icon, coinSVG } from './art.js';
 import { $, $$, fmt, esc } from './ui.js';
 import { historyHTML } from './history.js';
+import { seasonRows } from './stats.js';
+import { current } from './season.js';
 
 const TABS = {
   volume: { label: 'Volume', title: 'Plus gros parieurs', val: (g) => g.wagered || 0, fmt: (v) => fmt(v) },
@@ -38,8 +40,8 @@ export function mountBoard(el, game, title, { wallet, backend }) {
     el.querySelector('.gb').classList.toggle('hist', tab === 'hist');
     if (tab === 'hist') { $('.gb-list', el).innerHTML = historyHTML(game); $('.gb-me', el).innerHTML = ''; return; }
     if (!players) return;
-    // ses propres stats sont toujours à jour en local
-    const rows = players.map((p) => (p.uid === wallet.uid ? { ...p, stats: wallet.stats, pseudo: wallet.pseudo } : p))
+    // V43 : stats de la saison en cours (ses propres stats sont toujours à jour en local)
+    const rows = seasonRows(players, current().n, wallet)
       .map((p) => ({ uid: p.uid, pseudo: p.pseudo, avatar: p.avatar, shop: p.shop, v: T.val((p.stats.games && p.stats.games[game]) || {}) }))
       .filter((x) => x.v > 0).sort((a, b) => b.v - a.v);
     const top = rows.slice(0, 5);

@@ -227,6 +227,7 @@ async function boot() {
       if (migrateFair(w)) w.touch({ type: 'fairfix' }); // blocages des jeux à réponse écrite levés (V23)
       // V42 : nouvelle saison → archive de la saison passée et remise à zéro (avant tout le reste)
       seasonInfo = Season.enterSeason(w);
+      if (!seasonInfo) Season.migrateSeasonStats(w); // V43 : stats par saison pour ceux déjà passés à la saison 2
       // sauvegarde refusée par Firebase : compte suspendu ou corrigé par un admin → on recharge le profil
       w.onRejected = async () => {
         if (w.rejecting) return; w.rejecting = true;
@@ -858,7 +859,7 @@ function card(key, title, desc, tag, art) {
 }
 
 function mountLobby(view, { wallet: w }) {
-  const s = w.stats;
+  const s = { totalWagered: 0, totalWon: 0, biggestWin: 0, ...(Season.statsOf(w.p, Season.current().n) || {}) }; // V43 : chiffres de la saison
   const casinoCards = [
     card('lake', 'Lac gelé', 'Nouveau ! Traverse le lac en 10 pas : la glace s\'amincit à chaque pas. Encaisse avant le plouf, jusqu\'à ×4 898 !', 'RTP 99 %', Lake.lakeArtSVG()),
     card('slots', 'Chibouk Slot', 'Machine à sous 5×3, 99 lignes, WILD ×2. 3 SCATTER = tours gratuits ×2.', 'RTP ≈ 100 %',
@@ -947,7 +948,7 @@ function mountLobby(view, { wallet: w }) {
     </section>
     </div></section>
     <section class="mini-stats">
-      <div><span>Total misé</span><b>${money(s.totalWagered)}</b></div>
+      <div><span>Misé cette saison</span><b>${money(s.totalWagered)}</b></div>
       <div><span>Total gagné</span><b>${money(s.totalWon)}</b></div>
       <div><span>Bilan</span><b class="${s.totalWon - s.totalWagered >= 0 ? 'pos' : 'neg'}">${s.totalWon - s.totalWagered >= 0 ? '+' : ''}${fmt(s.totalWon - s.totalWagered)}</b></div>
       <div><span>Plus gros gain</span><b>${money(s.biggestWin)}</b></div>

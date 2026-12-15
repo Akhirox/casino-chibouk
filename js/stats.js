@@ -8,7 +8,8 @@ import { icon } from './art.js';
 import { getPlayers, playersFresh } from './players.js';
 import { avatarHTML } from './profile.js';
 import { vipBadge, vipOf, xMult } from './progress.js';
-import { seasonWagered } from './season.js';
+import { recOf } from './records.js';
+import { seasonWagered, statsOf, seasonTabs, current, seasonData, inSeason } from './season.js';
 
 export const GAMES = [
   { k: 'slots', name: 'Chibouk Slot' },
@@ -36,6 +37,28 @@ export const signed = (n) => `<span class="${n >= 0 ? 'pos' : 'neg'}">${n >= 0 ?
 // Brundles distribués hors jeux (bonus, quiz, succès…), pour les chiffres globaux
 const FREE_KEYS = ['dailyTotal', 'breakerTotal', 'quizTotal', 'capitalsTotal', 'moviesTotal', 'flagsTotal', 'motusTotal', 'higherTotal', 'queensTotal', 'tangoTotal', 'pinpointTotal', 'sudokuTotal', 'demineurTotal', 'snakeTotal', 'tetrisTotal', 'snowballTotal', 'memoryTotal', 'crosswordTotal', 'geoTotal', 'typingTotal', 'cultureTotal', 'giftTotal', 'recordTotal', 'legendTotal', 'farmTotal', 'questTotal', 'achTotal', 'rakebackTotal', 'vipupTotal', 'vipfreeTotal', 'jackpotTotal', 'challengeTotal', 'lootfreeTotal', 'cosmeticTotal'];
 
+// V43 : joueurs vus pour une saison (n) ou depuis toujours ('all') : stats de la saison, fortune de fin de saison.
+// Le joueur connecté passe par ses données locales (toujours à jour).
+const GAME0 = { wagered: 0, won: 0, rounds: 0, wins: 0, biggestWin: 0, bestMult: 0 };
+function fillStats(st) {
+  const games = {};
+  for (const g of GAMES) games[g.k] = { ...GAME0, ...((st.games && st.games[g.k]) || {}) };
+  return { totalWagered: 0, totalWon: 0, rounds: 0, biggestWin: 0, ...st, games };
+}
+export function seasonRows(players, n, wallet) {
+  const cur = current().n;
+  return (players || []).map((r) => {
+    const p = wallet && r.uid === wallet.uid ? { ...r, ...wallet.p, uid: r.uid, pseudo: wallet.pseudo } : r;
+    if (n === cur && !inSeason(p)) return null;
+    const st = statsOf(p, n);
+    if (!st) return null;
+    const a = n !== 'all' && n !== cur ? seasonData(p, n) : null;
+    return { ...r, stats: { ...fillStats(st), rec: recOf(p, n) }, balance: a ? a.balance : p.balance, vault: a ? a.vault : p.vault || 0, past: !!a };
+  }).filter(Boolean);
+}
+export const seasonTabsHTML = (sel, cls = 'season-tabs') => `<span class="seg ${cls}">${seasonTabs().map((t) => `<button type="button" data-sn="${t.n}" class="${String(t.n) === String(sel) ? 'on' : ''}">${esc(t.label)}</button>`).join('')}</span>`;
+export const parseSeasonTab = (v) => (v === 'all' ? 'all' : +v || current().n);
+
 export function globalNumbers(players) {
   const sum = (f) => players.reduce((a, p) => a + (f(p) || 0), 0);
   const best = players.reduce((b, p) => ((p.stats.biggestWin || 0) > (b ? b.v : 0) ? { v: p.stats.biggestWin, pseudo: p.pseudo, uid: p.uid, game: p.stats.biggestWinGame } : b), null);
@@ -54,23 +77,26 @@ export function globalNumbers(players) {
 }
 
 export function mount(view, { wallet, backend }) {
-  let alive = true, tab = 'me', players = null, loading = false;
+  let alive = true, tab = 'me', players = null, loading = false, sn = current().n;
   try { if (localStorage.getItem('chibouk_stats_tab') === 'casino') tab = 'casino'; } catch {}
 
   view.innerHTML = `
     <div class="game-head"><h1>St<span>ats</span></h1><div class="actions"><span class="seg st-tabs"><button data-t="me">Mes stats</button><button data-t="casino">Le casino</button></span></div></div>
+    <div class="st-seasons">${seasonTabsHTML(sn)}</div>
     <div id="st-body"></div>
     <p class="muted stats-more">Les classements (semaine, soldes, meilleurs gains par jeu) sont sur la page <a href="#/ranking">Classements</a>.</p>`;
   $$('.st-tabs button', view).forEach((b) => (b.onclick = () => { tab = b.dataset.t; try { localStorage.setItem('chibouk_stats_tab', tab); } catch {} render(); }));
+  $$('.season-tabs button', view).forEach((b) => (b.onclick = () => { sn = parseSeasonTab(b.dataset.sn); $$('.season-tabs button', view).forEach((x) => x.classList.toggle('on', x === b)); render(); }));
 
   function render() {
     if (!alive) return;
     $$('.st-tabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.t === tab));
     const box = $('#st-body', view);
     if (tab === 'me') { box.innerHTML = personalHTML(); return; }
-    box.innerHTML = `<div class="panel"><h2><span class="h-ic">${icon('chart')}Le Casino Chibouk en chiffres</span><button class="btn btn-ghost btn-sm" id="glob-refresh">Actualiser</button></h2>
+    const lbl = sn === 'all' ? 'depuis toujours' : sn === current().n ? 'cette saison' : `saison ${sn}`;
+    box.innerHTML = `<div class="panel"><h2><span class="h-ic">${icon('chart')}Le Casino Chibouk en chiffres · ${lbl}</span><button class="btn btn-ghost btn-sm" id="glob-refresh">Actualiser</button></h2>
       <div id="glob" class="glob-grid"><p class="muted">Chargement…</p></div></div>
-      <div class="panel"><h2>Par jeu, tous joueurs confondus</h2><div id="glob-games"><p class="muted">Chargement…</p></div></div>`;
+      <div class="panel"><h2>Par jeu, tous joueurs confondus · ${lbl}</h2><div id="glob-games"><p class="muted">Chargement…</p></div></div>`;
     $('#glob-refresh', view).onclick = () => load(true);
     if (players) renderGlobal(); else load(false);
   }
@@ -86,13 +112,18 @@ export function mount(view, { wallet, backend }) {
   }
 
   function personalHTML() {
-    const s = wallet.stats;
+    const cur = sn === current().n, all = sn === 'all';
+    const raw = statsOf({ ...wallet.p, uid: wallet.uid }, sn);
+    if (!raw) return `<div class="panel"><p class="muted">Tu n'as pas joué pendant la saison ${sn}.</p></div>`;
+    const s = fillStats(raw), arc = !cur && !all ? seasonData({ ...wallet.p, uid: wallet.uid }, sn) : null;
+    const farm = cur || all ? wallet.p.farm : null, af = arc && arc.farm;
     const LV = ['facile', 'moyen', 'difficile'], bt = (x) => (x ? fmtTime(x) : '—'), pl = (n, w) => `${fmt(n || 0)} ${w}${(n || 0) > 1 ? 's' : ''}`;
     const net = s.totalWon - s.totalWagered;
     const maxW = Math.max(1, ...GAMES.map((g) => Math.max(s.games[g.k].wagered, s.games[g.k].won)));
     return `
     <div class="stats-grid">
-      <div class="stat-card hl"><span>Solde actuel</span><b>${money(wallet.balance)}</b><small>${wallet.vault ? `+ ${fmt(wallet.vault)} au coffre · ` : ''}Record : ${fmt(s.peakBalance)}</small></div>
+      ${arc ? `<div class="stat-card hl"><span>Fortune en fin de saison</span><b>${money(arc.fortune)}</b><small>${arc.vault ? `dont ${fmt(arc.vault)} au coffre` : 'coffre compris'}</small></div>`
+        : `<div class="stat-card hl"><span>Solde actuel</span><b>${money(wallet.balance)}</b><small>${wallet.vault ? `+ ${fmt(wallet.vault)} au coffre · ` : ''}${all ? `Record de tous les temps : ${fmt(s.peakBalance)}` : `Record de la saison : ${fmt(Math.max(s.peakSeason || 0, wallet.balance))}`}</small></div>`}
       <div class="stat-card"><span>Total misé (wager)</span><b>${money(s.totalWagered)}</b><small>${fmt(s.rounds)} parties jouées</small></div>
       <div class="stat-card"><span>Total gagné</span><b>${money(s.totalWon)}</b><small>Redistribution : ${pct(s.totalWon, s.totalWagered)}</small></div>
       <div class="stat-card"><span>Bilan des jeux</span><b>${signed(net)}</b><small>gagné − misé</small></div>
@@ -101,7 +132,7 @@ export function mount(view, { wallet, backend }) {
       <div class="stat-card"><span>Quêtes du jour</span><b>${fmt(s.questsDone || 0)} terminées</b><small>${fmt(s.questTotal || 0)} ${CONFIG.CURRENCY} gagnés</small></div>
       <div class="stat-card"><span>Caisses</span><b>${fmt(s.casesOpened || 0)} ouvertes</b><small>${fmt(s.lootSpent || 0)} ${CONFIG.CURRENCY} dépensés · ${fmt(s.lootTotal || 0)} gagnés · boosts : +${fmt(s.lootfreeTotal || 0)}</small></div>
       <div class="stat-card"><span>Défis de la jungle</span><b>${fmt(s.challengesWon || 0)} remportés</b><small>${fmt(s.challengeTotal || 0)} ${CONFIG.CURRENCY} gagnés</small></div>
-      <div class="stat-card"><span>VIP & jackpot</span><b>${vipBadge(wallet.p)}</b><small>Multi gratuit ${xMult(vipOf(seasonWagered(wallet.p)).mult)} · bonus VIP sur les gains gratuits : ${fmt(s.vipfreeTotal || 0)} · rakeback : ${fmt(s.rakebackTotal || 0)} · bonus de rang : ${fmt(s.vipupTotal || 0)} · jackpots : ${fmt(s.jackpotTotal || 0)} · boutique : −${fmt(s.shopSpent || 0)}</small></div>
+      <div class="stat-card"><span>VIP & bonus</span><b>${cur ? vipBadge(wallet.p) : fmt((s.vipfreeTotal || 0) + (s.rakebackTotal || 0) + (s.vipupTotal || 0))}</b><small>${cur ? `Multi gratuit ${xMult(vipOf(seasonWagered(wallet.p)).mult)} · ` : ''}bonus VIP sur les gains gratuits : ${fmt(s.vipfreeTotal || 0)} · rakeback : ${fmt(s.rakebackTotal || 0)} · bonus de rang : ${fmt(s.vipupTotal || 0)} · jackpots : ${fmt(s.jackpotTotal || 0)} · boutique : −${fmt(s.shopSpent || 0)}</small></div>
       <div class="stat-card"><span>Casse-briques</span><b>${fmt(s.breakerLevels)} niveaux</b><small>${fmt(s.breakerTotal)} ${CONFIG.CURRENCY} gagnés</small></div>
       <div class="stat-card"><span>Calcul mental</span><b>${fmt(s.quizCorrect || 0)} bonnes rép.</b><small>${fmt(s.quizRounds || 0)} parties · ${fmt(s.quizTotal || 0)} ${CONFIG.CURRENCY} gagnés · ${fmt(s.quizPerfect || 0)} sans-faute${s.quizHardCorrect ? ` · difficile : ${fmt(s.quizHardCorrect)} bonnes rép., ${fmt(s.quizHardPerfect || 0)} sans-faute` : ''}</small></div>
       <div class="stat-card"><span>Quiz capitales</span><b>${fmt(s.capitalsCorrect || 0)} bonnes rép.</b><small>${fmt(s.capitalsRounds || 0)} parties · ${fmt(s.capitalsTotal || 0)} ${CONFIG.CURRENCY} gagnés · ${fmt(s.capitalsPerfect || 0)} sans-faute${s.capitalsExpertCorrect ? ` · expert : ${fmt(s.capitalsExpertCorrect)} bonnes rép., ${fmt(s.capitalsExpertPerfect || 0)} sans-faute` : ''}</small></div>
@@ -119,7 +150,8 @@ export function mount(view, { wallet, backend }) {
       <div class="stat-card"><span>Tetris</span><b>${pl(s.tetrisLines, 'ligne')}</b><small>${pl(s.tetrisRounds, 'partie')} · ${fmt(s.tetrisTetris || 0)} Tetris · ${fmt(s.tetrisTotal || 0)} ${CONFIG.CURRENCY} · records : infini ${fmt(s.tetrisBest0 || 0)} lignes, challenge ${fmt(s.tetrisBest1 || 0)} pts (niveau ${s.tetrisLv || 0})</small></div>
       <div class="stat-card"><span>Memory</span><b>${pl(s.memoryWon, 'partie')} gagnée${(s.memoryWon || 0) > 1 ? 's' : ''}</b><small>${fmt(s.memoryTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${s['memoryBest' + i] ? s['memoryBest' + i] + ' coups' : '—'}`).join(', ')}</small></div>
       <div class="stat-card"><span>Mots croisés</span><b>${pl(s.crosswordWon, 'grille')}</b><small>${fmt(s.crosswordTotal || 0)} ${CONFIG.CURRENCY} · ${fmt(s.crosswordClean || 0)} sans aide · records : ${LV.map((l, i) => `${l} ${bt(s['crosswordBest' + i])}`).join(', ')}</small></div>
-      <div class="stat-card"><span>Ferme à bananes</span><b>${hasFarm(wallet.p) ? `${fmt(Math.round(productionPerHour(wallet.p.farm)))} /h` : 'pas encore'}</b><small>${hasFarm(wallet.p) ? `${fmt(Math.floor(wallet.p.farm.tot || 0))} bananes récoltées · ${fmt(wallet.p.farm.sold || 0)} vendues · +${fmt(s.farmTotal || 0)} ${CONFIG.CURRENCY} · −${fmt(s.farmSpent || 0)} dépensés à la ferme${wallet.p.farm.seeds ? ` · ${wallet.p.farm.seeds} graines d'or` : ''}` : '<a href="#/farm">Découvrir la ferme</a>'}</small></div>
+      ${af ? `<div class="stat-card"><span>Ferme à bananes</span><b>prestige ${af.pr || 0}</b><small>${fmt(af.tot || 0)} bananes récoltées · ${fmt(af.sold || 0)} vendues · +${fmt(s.farmTotal || 0)} ${CONFIG.CURRENCY} · −${fmt(s.farmSpent || 0)} dépensés à la ferme</small></div>`
+        : `<div class="stat-card"><span>Ferme à bananes</span><b>${farm && hasFarm(wallet.p) ? `${fmt(Math.round(productionPerHour(farm)))} /h` : all ? 'cumul' : 'pas encore'}</b><small>${farm && hasFarm(wallet.p) ? `${fmt(Math.floor(farm.tot || 0))} bananes récoltées cette saison · ${fmt(farm.sold || 0)} vendues · ` : ''}+${fmt(s.farmTotal || 0)} ${CONFIG.CURRENCY} · −${fmt(s.farmSpent || 0)} dépensés à la ferme${farm && farm.seeds ? ` · ${farm.seeds} graines d'or` : ''}${!farm || !hasFarm(wallet.p) ? ' · <a href="#/farm">Ma ferme</a>' : ''}</small></div>`}
       <div class="stat-card"><span>Transferts</span><b>${signed((s.transfersReceived || 0) - (s.transfersSent || 0))}</b><small>Reçus ${fmt(s.transfersReceived || 0)} · envoyés ${fmt(s.transfersSent || 0)}</small></div>
       <div class="stat-card"><span>Tours gratuits déclenchés</span><b>${fmt(s.games.slots.bonuses || 0)}</b><small>Blackjacks : ${fmt(s.games.blackjack.blackjacks || 0)}</small></div>
     </div>
@@ -142,7 +174,7 @@ export function mount(view, { wallet, backend }) {
   function renderGlobal() {
     const box = $('#glob', view), gbox = $('#glob-games', view);
     if (!box || !players) return;
-    const g = globalNumbers(players);
+    const g = globalNumbers(seasonRows(players, sn, wallet));
     const net = g.won - g.wagered;
     box.innerHTML = `
       <div class="glob hl"><span>Misé par tout le monde</span><b>${money(g.wagered)}</b><small>${fmt(g.rounds)} parties jouées</small></div>
@@ -151,7 +183,7 @@ export function mount(view, { wallet, backend }) {
       <div class="glob"><span>Brundles en circulation</span><b>${money(g.balance)}</b><small>${fmt(g.players)} joueur${g.players > 1 ? 's' : ''} inscrit${g.players > 1 ? 's' : ''}</small></div>
       <div class="glob"><span>Distribués gratuitement</span><b>${money(g.free)}</b><small>roue, quiz, quêtes, succès, rakeback, jackpots…</small></div>
       <div class="glob"><span>Dépensés en boutique</span><b>${money(g.shop)}</b><small>À la ferme : ${fmt(g.farmSpent)} · envoyés entre joueurs : ${fmt(g.transfers)}</small></div>
-      <div class="glob"><span>Plus gros gain de l'histoire</span><b>${g.best ? money(g.best.v) : '—'}</b><small>${g.best ? `par <button type="button" class="pl-link" data-player="${g.best.uid}">${esc(g.best.pseudo)}</button> ${GAME_LABEL[g.best.game] || ''}` : ''}</small></div>
+      <div class="glob"><span>${sn === 'all' ? 'Plus gros gain de l\'histoire' : 'Plus gros gain de la saison'}</span><b>${g.best ? money(g.best.v) : '—'}</b><small>${g.best ? `par <button type="button" class="pl-link" data-player="${g.best.uid}">${esc(g.best.pseudo)}</button> ${GAME_LABEL[g.best.game] || ''}` : ''}</small></div>
       <div class="glob"><span>Succès débloqués</span><b>${fmt(g.ach)}</b><small>Jackpots versés : ${fmt(g.jackpots)}</small></div>`;
     const maxW = Math.max(1, ...g.games.map((x) => x.wagered));
     gbox.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>Jeu</th><th>Volume</th><th class="r">Misé</th><th class="r">Gagné</th><th class="r">RTP réel</th><th class="r">Parties</th><th class="r">Joueurs</th><th>Plus gros parieur</th></tr></thead><tbody>

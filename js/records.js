@@ -265,3 +265,18 @@ export function recordTagsHTML(p, max = 99) {
   const shown = list.slice(0, max);
   return `<div class="rec-tags">${shown.map((c) => `<span class="rec-tag" title="Record ${esc(c.name)} : ${esc(c.txt)}">${icon('trophy')}Record ${esc(c.name)}</span>`).join('')}${list.length > shown.length ? `<span class="rec-tag more">+${list.length - shown.length}</span>` : ''}</div>`;
 }
+
+// V43 : meilleurs résultats d'un joueur par jeu pour la saison n, ou depuis toujours ('all') : { k: entrée }
+export function recOf(p, n) {
+  const cur = current().n, out = {};
+  for (const c of RECORD_CATS) {
+    let best = null;
+    const ns = n === 'all' ? Array.from({ length: cur }, (_, i) => i + 1) : [n];
+    for (const m of ns) {
+      const e = m === cur ? entryOf(c, (p && p.stats) || {}) : pastEntry(c, p || {}, m);
+      if (e && (!best || cmpFull(c, e, best) > 0)) best = e;
+    }
+    if (best) out[c.k] = best;
+  }
+  return out;
+}

@@ -1,9 +1,21 @@
 // Journal des versions (page « Nouveautés » + fenêtre affichée une fois après une mise à jour)
 import { $, modal, esc } from './ui.js';
 
-export const VERSION = '42';
+export const VERSION = '43';
 
 export const CHANGELOG = [
+  {
+    v: '43', date: '15 décembre 2026', title: 'Des stats par saison',
+    groups: [
+      ['Stats et classements par saison', [
+        'Page Stats : des onglets pour voir tes chiffres de la saison en cours, de chaque saison passée ou depuis toujours. Même chose pour les chiffres de tout le casino.',
+        'Page Classements : mini-jeux, fortunes et meilleures wins par jeu se regardent aussi saison par saison, ou depuis toujours.',
+        'Chaque saison repart de zéro : parties, mises, gains, plus gros gain, meilleurs temps et scores des mini-jeux. Tes records de tous les temps restent dans l\'onglet « Depuis toujours ».',
+        'Les classements à côté de chaque jeu et les chiffres de l\'accueil montrent la saison en cours. Ta fiche de profil garde toute ta carrière.',
+        'Tes succès ne changent pas : ceux déjà débloqués restent, et les compteurs à vie continuent.',
+      ]],
+    ],
+  },
   {
     v: '42', date: '15 décembre 2026', title: 'Saison 2 : l\'Hiver de la jungle',
     groups: [

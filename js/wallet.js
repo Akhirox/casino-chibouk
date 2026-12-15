@@ -145,6 +145,7 @@ export class Wallet {
   touch(evt) {
     this.p.updatedAt = Date.now();
     if (this.p.balance > (this.p.stats.peakBalance || 0)) this.p.stats.peakBalance = this.p.balance;
+    if (this.p.stats.peakSeason != null && this.p.balance > this.p.stats.peakSeason) this.p.stats.peakSeason = this.p.balance; // V43 : record de solde de la saison
     this.dirty = true;
     // sauvegarde locale de secours, regroupée (le mode turbo enchaîne des dizaines de parties par seconde)
     if (!this._bk) this._bk = lazySave(() => {

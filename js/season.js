@@ -68,13 +68,117 @@ function statsSnap(p) {
   for (const [k, v] of Object.entries(st.games || {})) g[k] = (v && v.rounds) || 0;
   return { rounds: st.rounds || 0, won: st.totalWon || 0, bw: st.biggestWin || 0, free: freeFlow(st), g, c: Object.fromEntries(COUNTER_STATS.map((k) => [k, st[k] || 0])), at: Date.now() };
 }
+/* ---------------- Statistiques par saison ---------------- */
+// p.stats garde les compteurs à vie (succès, quêtes, contrôles de l'admin s'en servent). Au passage de saison :
+// - p.sst.full : photo des compteurs, la saison se lit par différence (statsOf) ;
+// - les records perso (plus gros gain, meilleurs temps et scores, voir isMaxKey) passent dans p.stats.lt et
+//   repartent de zéro : les jeux retiennent ainsi d'eux-mêmes les records de la saison.
+// - l'archive de la saison garde ses statistiques (p.seasons[n].stats).
+const MIN_KEY = /^(queens|tango|sudoku|demineur|crossword|memory)Best\d*$/; // plus petit = mieux (temps, coups)
+const MAX_KEY = /(Best\d*|BestStreak|Top|Lv)$/;
+export const isMaxKey = (k) => k === 'biggestWin' || MAX_KEY.test(k);
+const KEEP_KEY = /(Streak|LastWin|Day|Game)$|^peak/; // états et libellés : recopiés tels quels
+const better = (k, a, b) => { if (!(b > 0)) return a || 0; if (!(a > 0)) return b; return MIN_KEY.test(k) ? Math.min(a, b) : Math.max(a, b); };
+// Copie compacte (nombres non nuls, sous-objet games) sans les records (rec) ni les records à vie (lt)
+function compact(st) {
+  const out = {};
+  for (const [k, v] of Object.entries(st || {})) {
+    if (k === 'rec' || k === 'lt') continue;
+    if (k === 'games') { out.games = {}; for (const [g, x] of Object.entries(v || {})) { const o = {}; for (const [kk, vv] of Object.entries(x || {})) if (vv) o[kk] = vv; out.games[g] = o; } continue; }
+    if (typeof v === 'number' ? v !== 0 : v != null && v !== '') out[k] = v;
+  }
+  return out;
+}
+// Statistiques depuis la photo base (compteurs : différence ; records et états : valeur actuelle)
+function diffStats(st, base) {
+  const out = {};
+  for (const [k, v] of Object.entries(st || {})) {
+    if (k === 'rec' || k === 'lt') continue;
+    if (k === 'games') {
+      out.games = {};
+      for (const [g, x] of Object.entries(v || {})) {
+        const b = (base.games && base.games[g]) || {}, o = {};
+        for (const [kk, vv] of Object.entries(x || {})) o[kk] = typeof vv === 'number' && kk !== 'biggestWin' && kk !== 'bestMult' ? Math.max(0, vv - (b[kk] || 0)) : vv;
+        out.games[g] = o;
+      }
+      continue;
+    }
+    out[k] = typeof v !== 'number' || isMaxKey(k) || KEEP_KEY.test(k) ? v : v - (base[k] || 0);
+  }
+  return out;
+}
+// Records perso : la saison passée rejoint les records à vie (lt), la nouvelle saison repart de zéro
+function resetMaxima(st) {
+  const lt = st.lt || {};
+  for (const k of Object.keys(st)) {
+    if (!isMaxKey(k) || typeof st[k] !== 'number') continue;
+    if (k === 'biggestWin' && st.biggestWin > (lt.biggestWin || 0)) lt.biggestWinGame = st.biggestWinGame || '';
+    lt[k] = better(k, lt[k], st[k]);
+    if (k === 'biggestWin') { st.biggestWin = 0; st.biggestWinGame = ''; } else delete st[k];
+  }
+  lt.games = lt.games || {};
+  for (const [g, x] of Object.entries(st.games || {})) {
+    if (!x) continue;
+    const l = lt.games[g] || {};
+    l.biggestWin = Math.max(l.biggestWin || 0, x.biggestWin || 0); l.bestMult = Math.max(l.bestMult || 0, x.bestMult || 0);
+    lt.games[g] = l; x.biggestWin = 0; x.bestMult = 0;
+  }
+  st.lt = lt;
+}
+// Statistiques à vie : compteurs actuels + meilleurs records (saison en cours ou passées)
+export function lifetimeStats(p) {
+  const st = p.stats || {}, lt = st.lt;
+  if (!lt) return st;
+  const out = { ...st, games: {} };
+  for (const [k, v] of Object.entries(lt)) {
+    if (k === 'games' || k === 'biggestWinGame') continue;
+    const b = better(k, st[k], v);
+    if (k === 'biggestWin' && v > (st.biggestWin || 0)) out.biggestWinGame = lt.biggestWinGame || '';
+    out[k] = b;
+  }
+  for (const [g, x] of Object.entries(st.games || {})) {
+    const l = (lt.games && lt.games[g]) || {};
+    out.games[g] = { ...x, biggestWin: Math.max(x.biggestWin || 0, l.biggestWin || 0), bestMult: Math.max(x.bestMult || 0, l.bestMult || 0) };
+  }
+  return out;
+}
+// Statistiques d'un joueur pour la saison n (numéro, ou 'all' pour le cumul) ; null s'il n'a pas joué cette saison-là
+export function statsOf(p, n) {
+  if (!p) return null;
+  if (n === 'all') return lifetimeStats(p);
+  const st = p.stats || {}, a = p.seasons && p.seasons[n], at = seasonOfProfile(p);
+  if (a && a.stats) return a.stats;
+  if (at === n) {
+    if (n === 1) return st;
+    return p.sst && p.sst.full ? diffStats(st, p.sst.full) : null; // passé à la saison avant la V43 : pas encore de photo
+  }
+  // saison 1 d'un joueur passé à la saison 2 avant la V43 : sa photo de départ (ou ses compteurs) en tient lieu
+  if (n === 1 && a) return (p.sst && p.sst.full) || st;
+  return null;
+}
+// Liste de saisons pour les onglets : en cours d'abord, puis les saisons passées, puis le cumul
+export const seasonTabs = () => { const c = current(); const out = [{ n: c.n, label: `Saison ${c.n} · ${c.name}`, cur: true }]; for (let n = c.n - 1; n >= 1; n--) { const s = seasonByN(n); out.push({ n, label: `Saison ${n} · ${s ? s.name : ''}` }); } out.push({ n: 'all', label: 'Depuis toujours' }); return out; };
+
+// Passage à la V43 pour un joueur déjà dans sa nouvelle saison : photo des compteurs et records perso remis à zéro.
+// Ce qu'il a fait depuis son passage de saison compte pour la saison passée (quelques heures au plus).
+export function migrateSeasonStats(wallet) {
+  const p = wallet.p, cur = current();
+  if (cur.n < 2 || seasonOfProfile(p) !== cur.n || (p.sst && p.sst.full) || !p.stats) return false;
+  const prev = p.seasons && p.seasons[cur.n - 1];
+  if (prev && !prev.stats && cur.n - 1 === 1) prev.stats = compact(p.stats);
+  p.sst = { ...(p.sst || statsSnap(p)), full: compact(p.stats) };
+  resetMaxima(p.stats);
+  wallet.touch({ type: 'season-stats' });
+  return true;
+}
+
 // Statistiques de la saison qui se termine, pour le récap de fin de saison
 function seasonStats(p) {
   const st = p.stats || {}, b = p.sst || {}, bg = b.g || {};
   let fav = '', favN = 0;
   for (const [k, v] of Object.entries(st.games || {})) { const r = ((v && v.rounds) || 0) - (bg[k] || 0); if (r > favN) { favN = r; fav = k; } }
   const won = Math.max(0, (st.totalWon || 0) - (b.won || 0)), wag = seasonWagered(p);
-  const bw = (st.biggestWin || 0) > (b.bw || 0) ? Math.floor(st.biggestWin) : 0;
+  const bw = b.full ? Math.floor(st.biggestWin || 0) : (st.biggestWin || 0) > (b.bw || 0) ? Math.floor(st.biggestWin) : 0; // V43 : plus gros gain remis à zéro à chaque saison
   const t0 = b.at || 0;
   return {
     rounds: Math.max(0, (st.rounds || 0) - (b.rounds || 0)), won: Math.floor(won), net: Math.floor(won - wag),
@@ -95,6 +199,7 @@ function archiveOf(p, n) {
     farm: { pr: f.pr || 0, tot: Math.floor(f.tot || 0), sold: Math.floor(f.sold || 0), earned: Math.floor(f.earned || 0), seeds: f.seeds || 0, rate: Math.round(f.rate || 0) },
     ach: Object.keys((p.ach && p.ach.u) || {}).length,
     st: seasonStats(p), // V42 : récap de fin de saison
+    stats: compact(n === 1 || !(p.sst && p.sst.full) ? p.stats : diffStats(p.stats, p.sst.full)), // V43 : stats de la saison
     at: Date.now(),
   };
   for (const fn of archiveHooks) { try { fn(p, a, n); } catch (e) { console.error(e); } }
@@ -110,6 +215,7 @@ export function enterSeason(wallet) {
   const archive = played(p) ? archiveOf(p, was) : null;
   if (archive) p.seasons = { ...(p.seasons || {}), [was]: archive };
   p.sst = statsSnap(p); // les stats de la nouvelle saison partent d'ici
+  if (p.stats) { p.sst.full = compact(p.stats); resetMaxima(p.stats); } // V43 : stats et records perso par saison
   const st = p.stats || {};
   const fl = flows(st);
   // remise à zéro

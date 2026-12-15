@@ -1,4 +1,5 @@
 // Profil joueur : photo (ou singe prédéfini) + petite bio, page « Mon profil » et fiche des autres joueurs
+import { lifetimeStats } from './season.js';
 import { CONFIG } from './config.js';
 import { monkeySVG, icon } from './art.js';
 import { $, $$, fmt, money, esc, toast, modal, CUR } from './ui.js';
@@ -102,7 +103,7 @@ function seenHTML(p, me) {
 
 // Carte de profil (sert sur la page « Mon profil » et dans la fiche des autres joueurs)
 export function cardHTML(p, { me = false } = {}) {
-  const s = p.stats || {};
+  const s = lifetimeStats(p); // V43 : la fiche montre la carrière entière
   const games = s.games || {};
   const fav = Object.entries(games).sort((a, b) => (b[1].rounds || 0) - (a[1].rounds || 0))[0];
   const u = (p.ach && p.ach.u) || {};
