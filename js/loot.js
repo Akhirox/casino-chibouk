@@ -13,7 +13,10 @@ import { randInt } from './games/slots-math.js';
 import * as F from './farm-core.js';
 import { ITEMS, LOOT_ITEMS } from './shop.js';
 import { cosBonus } from './bonus.js';
+import { eventFreeBonus, feveActive } from './season.js';
+import { parisDate } from './wallet.js';
 import { recordBonus } from './records.js';
+export const FEVE_PRIZE = 25000; // V42 : la fève de la galette des rois
 
 const COS_CAT = { frame: 'Cadre', title: 'Titre', cardback: 'Dos de cartes', theme: 'Thème de slot', effect: 'Effet de victoire' };
 
@@ -419,6 +422,7 @@ export function syncLatePerms(p) {
   if (!p || !p.farm) return;
   p.farm.lp = lootPerm(p, 'farmp');
   p.farm.lx = lootPerm(p, 'exp');
+  p.farm.hr = Math.max(0, Math.min(0.5, (p.heir && p.heir.bonus) || 0)); // V42 : héritage de la saison passée
 }
 
 // Cadeau d'un admin (V29) : Brundles, boost de récolte, boosts temporaires (mini-jeux, défis, vente) ou tours de roue.
@@ -455,6 +459,16 @@ export function initLoot(wallet) {
     // records détenus : +5 % chacun (V32)
     const rb = recordBonus();
     if (rb > 0) { const x = Math.round(amount * rb); if (x > 0) { wallet.credit('record', x, { game }); extra += x; } }
+    // V42 : événements de la saison (Réveillon, Chandeleur, happy hours : gains des mini-jeux ×2) sur le gain de base
+    const ev = eventFreeBonus();
+    if (ev > 0) { const x = Math.round(amount * ev); if (x > 0) { wallet.credit('event', x, { game }); extra += x; } }
+    // Galette des rois : une fève cachée (1 chance sur 25 par partie gagnante, une fois par jour au plus)
+    if (feveActive() && wallet.p.stats.feveDay !== parisDate() && Math.random() < 1 / 25) {
+      wallet.p.stats.feveDay = parisDate();
+      wallet.p.stats.feves = (wallet.p.stats.feves || 0) + 1;
+      wallet.credit('feve', FEVE_PRIZE, { game });
+      window.dispatchEvent(new CustomEvent('chibouk:feve', { detail: { amount: FEVE_PRIZE } }));
+    }
     return extra;
   };
   return { destroy() { wallet.lootBonus = null; } };

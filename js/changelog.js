@@ -1,9 +1,64 @@
 // Journal des versions (page « Nouveautés » + fenêtre affichée une fois après une mise à jour)
 import { $, modal, esc } from './ui.js';
 
-export const VERSION = '41';
+export const VERSION = '42';
 
 export const CHANGELOG = [
+  {
+    v: '42', date: '15 décembre 2026', title: 'Saison 2 : l\'Hiver de la jungle',
+    groups: [
+      ['Les saisons arrivent', [
+        'Le casino vit maintenant au rythme des vraies saisons. La saison 2, l\'Hiver, dure jusqu\'au 21 mars 2027.',
+        'Tout le monde repart avec 10 000 Brundles : solde, coffre, rang VIP, bonus des caisses et ferme recommencent à zéro.',
+        'Tu gardes pour toujours tes cosmétiques, tes succès, tes records, tes tags et tes statistiques.',
+        'Le rang VIP se calcule sur ce que tu mises pendant la saison : les bonus de passage de rang se regagnent à chaque saison.',
+      ]],
+      ['Ton récap de fin de saison', [
+        'À ta première connexion, un grand récap de ta saison 1 : ton trophée (or, argent, bronze, lauriers du top 10 ou médaille du pionnier), ton classement des fermes et des fortunes, et tes chiffres de la saison.',
+        'Fortune finale, total misé, bilan des jeux, parties jouées, plus gros gain, jeu préféré, gains gratuits et succès débloqués.',
+        'Tes récompenses : bonus de production de la ferme, titres et cadre exclusifs.',
+        'Tu peux le revoir quand tu veux avec le bouton « Mon récap » du Panthéon (page Classements).',
+      ]],
+      ['Le Panthéon de la saison 1 (page Classements)', [
+        'Classement final des fermes et des fortunes de l\'Automne 2026, gardé pour toujours.',
+        'Héritage pour les plus grosses fermes : +30 % de production toute la saison pour la 1re, +20 % pour la 2e, +15 % pour la 3e, +10 % pour la 4e et la 5e, +5 % pour toutes les autres fermes qui ont fait au moins un prestige.',
+        'Titres exclusifs selon ton rang (« Roi des fermes », « Prince des fermes », « Baron des fermes », puis « Fermier n°… »), cadre « Feuilles d\'automne » pour le podium, et le titre « Pionnier de l\'Automne » pour tous ceux qui ont joué la saison 1.',
+      ]],
+      ['Ferme', [
+        'Prestige 3 au plus la première semaine, puis 2 paliers de plus chaque lundi (5, 7, 9…) : pas de rush du premier jour, mais ta ferme peut toujours partir en flèche.',
+      ]],
+      ['L\'hiver dans la jungle', [
+        'Nouveau look d\'hiver, avec de la neige qui tombe (désactivable sur l\'accueil).',
+        'Calendrier de l\'hiver : une case à ouvrir chaque jour sur l\'accueil jusqu\'à Noël (Brundles, tours de roue, boosts).',
+        'Événements automatiques : Marché de Noël (bananes vendues 50 % plus cher jusqu\'au 6 janvier), Réveillon (gains des mini-jeux ×2 les 31 décembre et 1er janvier), Galette des rois (une fève cachée dans les mini-jeux du 6 au 12 janvier), Chandeleur (gains des mini-jeux ×2), happy hours des vacances le week-end en février et défis ×2 la dernière semaine.',
+        'Succès du jour : chaque jour, un succès que tu n\'as pas encore rapporte 3 fois plus s\'il est débloqué dans la journée.',
+      ]],
+      ['Sur l\'accueil', [
+        'Encart « Nouveau cette saison » avec les derniers jeux arrivés, et la liste des jeux que tu n\'as encore jamais essayés.',
+        'Journal de la jungle : qui est venu jouer aujourd\'hui, les plus belles fermes et la plus grosse fortune de la saison.',
+      ]],
+      ['Nouveau jeu de casino : Lac gelé', [
+        'Traverse un lac gelé en 10 pas. La glace s\'amincit à chaque pas : plus tu avances, plus le risque monte. Encaisse quand tu veux.',
+        '4 niveaux de risque, jusqu\'à ×4 898 en Extrême. RTP 99 %. Paris automatiques et mode turbo.',
+        '4 succès, 2 défis de la jungle et une quête du jour.',
+      ]],
+      ['Nouveau mini-jeu : Boule de neige (Mini-jeux → Adresse)', [
+        'Pousse la neige dans une direction : deux tuiles identiques fusionnent et grossissent, du flocon au bonhomme de neige, au pingouin, au yéti… jusqu\'à l\'aurore boréale et au-delà.',
+        'Mode Classique (grille 4×4) et mode Blizzard (grille 5×5, avec des plaques de glace qui bloquent des cases pendant quelques coups).',
+        'Gains selon la plus grosse tuile atteinte et le score. La partie est gardée si tu quittes la page : tu peux la reprendre plus tard.',
+        'Commandes : flèches ou ZQSD, ou glisse le doigt sur la grille.',
+        '8 succès, 3 défis de la jungle, une quête du jour et un record (mode Classique).',
+      ]],
+      ['Équilibrage', [
+        'Coffre-fort : 3 % d\'intérêts par jour au lieu de 5 %, et 6 % au plus avec les bonus (effet équipé, caisses).',
+        'Le jackpot commun de la slot disparaît. La Chibouk Slot garde son RTP de 100,1 %, et le succès « Jackpot ! » se gagne maintenant avec un spin à ×200 ou plus (ceux qui l\'avaient le gardent).',
+      ]],
+      ['Petites améliorations', [
+        'Tango, Queens, Sudoku, Démineur et Mots croisés : bouton « Nouvelle grille » pendant la partie, plus besoin de quitter le jeu (deux clics pour confirmer).',
+        'Sur téléphone, la page ne se dézoome plus toute seule à cause du menu.',
+      ]],
+    ],
+  },
   {
     v: '41', date: '29 octobre 2026', title: 'Tetris',
     groups: [

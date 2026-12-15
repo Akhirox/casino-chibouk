@@ -30,6 +30,7 @@ export function emptyStats() {
       limbo: { ...g() },
       jungle: { ...g(), bonuses: 0 },
       craps: { ...g() },
+      lake: { ...g() }, // V42
     },
   };
 }
@@ -220,24 +221,6 @@ async function createFirebaseBackend() {
         return { id: d.id, ...x, kind: 'chat', pending: d.metadata.hasPendingWrites, at: x.ts && x.ts.toMillis ? x.ts.toMillis() : x.at || 0 };
       })), (e) => console.warn('Chat en direct : écoute impossible', e && e.code));
     },
-    // Jackpot commun : amount = montant accumulé au-dessus de la mise de départ
-    async getJackpot() {
-      const snap = await F.getDoc(F.doc(db, 'meta', 'jackpot'));
-      return snap.exists() ? { amount: 0, ...snap.data() } : { amount: 0 };
-    },
-    async addJackpot(delta) {
-      await F.setDoc(F.doc(db, 'meta', 'jackpot'), { amount: F.increment(Math.floor(delta)) }, { merge: true });
-    },
-    async winJackpot(uid, pseudo) {
-      const ref = F.doc(db, 'meta', 'jackpot');
-      return F.runTransaction(db, async (tx) => {
-        const snap = await tx.get(ref);
-        const amount = (snap.exists() && snap.data().amount) || 0;
-        const total = CONFIG.JACKPOT_SEED + amount;
-        tx.set(ref, { amount: 0, lastWinner: uid, lastPseudo: pseudo, lastAmount: total, lastAt: Date.now() }, { merge: true });
-        return total;
-      });
-    },
     // Palmarès des semaines (un document par semaine, créé une seule fois)
     async listWeeks() {
       const snap = await F.getDocs(F.query(F.collection(db, 'weeks'), F.limit(200)));
@@ -306,7 +289,7 @@ function createDemoBackend() {
   const K_USERS = 'chibouk_demo_users';
   const K_SESSION = 'chibouk_demo_session';
   const K_TRANSFERS = 'chibouk_demo_transfers';
-  const K_FEED = 'chibouk_demo_feed', K_JACKPOT = 'chibouk_demo_jackpot', K_WEEKS = 'chibouk_demo_weeks', K_LOGS = 'chibouk_demo_logs';
+  const K_FEED = 'chibouk_demo_feed', K_WEEKS = 'chibouk_demo_weeks', K_LOGS = 'chibouk_demo_logs';
   const kProfile = (uid) => 'chibouk_demo_profile_' + uid;
   const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -420,14 +403,6 @@ function createDemoBackend() {
     },
     async fetchChat(afterMs = 0, n = 80) {
       return read('chibouk_demo_chat', []).map((e) => ({ ...e, kind: 'chat' })).filter((e) => e.at > afterMs).sort((a, b) => b.at - a.at).slice(0, n);
-    },
-    async getJackpot() { return { amount: 0, ...read(K_JACKPOT, {}) }; },
-    async addJackpot(delta) { const j = read(K_JACKPOT, {}); j.amount = (j.amount || 0) + Math.floor(delta); write(K_JACKPOT, j); },
-    async winJackpot(uid, pseudo) {
-      const j = read(K_JACKPOT, {});
-      const total = CONFIG.JACKPOT_SEED + (j.amount || 0);
-      write(K_JACKPOT, { amount: 0, lastWinner: uid, lastPseudo: pseudo, lastAmount: total, lastAt: Date.now() });
-      return total;
     },
     async listWeeks() { return Object.entries(read(K_WEEKS, {})).map(([id, d]) => ({ id, ...d })); },
     async createWeek(id, data) { const w = read(K_WEEKS, {}); if (w[id]) return false; w[id] = data; write(K_WEEKS, w); return true; },

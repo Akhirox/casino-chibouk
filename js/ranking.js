@@ -12,6 +12,8 @@ import { GAMES, signed } from './stats.js';
 import { hasFarm, snapshot, visit } from './farm.js';
 import { productionPerHour } from './farm-core.js';
 import { miniRankPanel } from './minirank.js';
+import { inSeason, current, seasonLabel } from './season.js';
+import { pantheonHTML, HEIR_TEXT, openRecap } from './seasonui.js';
 
 export function mount(view, { wallet, backend }) {
   let alive = true, wkTab = 'cur', players = null;
@@ -23,7 +25,12 @@ export function mount(view, { wallet, backend }) {
       <h3 class="wk-h">Palmarès</h3><div id="wk-hall" class="wk-hall"></div>
     </div>
 
-    <div class="panel"><h2><span class="h-ic">${icon('banana')}Les plus belles fermes</span><a class="btn btn-ghost btn-sm" href="#/farm">Ma ferme</a></h2>
+    <div class="panel pt-panel"><h2><span class="h-ic">${icon('pantheon')}Panthéon des saisons</span></h2>
+      <p class="muted wk-note">${HEIR_TEXT}</p>
+      <div id="pantheon"><p class="muted">Chargement…</p></div>
+    </div>
+
+    <div class="panel"><h2><span class="h-ic">${icon('banana')}Les plus belles fermes · ${seasonLabel(current())}</span><a class="btn btn-ghost btn-sm" href="#/farm">Ma ferme</a></h2>
       <div id="farms"><p class="muted">Chargement…</p></div>
     </div>
 
@@ -31,7 +38,7 @@ export function mount(view, { wallet, backend }) {
       <div id="minirank"><p class="muted">Chargement…</p></div>
     </div>
 
-    <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement des singes (fortune)</span></h2>
+    <div class="panel"><h2><span class="h-ic">${icon('trophy')}Classement des singes (fortune) · ${seasonLabel(current())}</span></h2>
       <div id="lb"><p class="muted">Chargement…</p></div>
     </div>
 
@@ -59,7 +66,10 @@ export function mount(view, { wallet, backend }) {
     mini.render();
     syncWeeks(backend, wallet).then(() => alive && renderHall());
     const fort = (r) => r.balance + Math.max(0, r.vault || 0);
-    const rows = [...players].sort((a, b) => fort(b) - fort(a)).slice(0, CONFIG.LEADERBOARD_SIZE);
+    const pt = $('#pantheon', view);
+    if (pt) { pt.innerHTML = pantheonHTML(players, wallet); pt.querySelectorAll('[data-recap]').forEach((b) => (b.onclick = () => openRecap(wallet, +b.dataset.recap, players))); }
+    // V42 : seuls les joueurs de la saison en cours (les autres sont au Panthéon)
+    const rows = players.filter(inSeason).sort((a, b) => fort(b) - fort(a)).slice(0, CONFIG.LEADERBOARD_SIZE);
     box.innerHTML = `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>#</th><th>Joueur</th><th class="r">Fortune</th><th class="r">Total misé</th><th class="r">Plus gros gain</th><th class="r">Bilan jeux</th><th class="r">Succès</th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${r.uid === wallet.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${r.uid}">${avatarHTML(r.uid === wallet.uid ? { ...r, avatar: wallet.p.avatar } : r, 'av-sm')}${esc(r.pseudo)}${r.uid === wallet.uid ? ' (toi)' : ''}</button> ${vipBadge(r)}${titleHTML(r)}</td>
       <td class="r"><b>${fmt(fort(r))}</b>${r.vault ? `<small class="muted lb-vault" title="dont au coffre">${fmt(r.vault)} au coffre</small>` : ''}</td><td class="r">${fmt(r.stats.totalWagered)}</td><td class="r">${fmt(r.stats.biggestWin)}</td><td class="r">${signed(r.stats.totalWon - r.stats.totalWagered)}</td><td class="r">${r.uid === wallet.uid ? Object.keys((wallet.p.ach && wallet.p.ach.u) || {}).length : Object.keys((r.ach && r.ach.u) || {}).length}</td></tr>`).join('')}
@@ -77,7 +87,7 @@ export function mount(view, { wallet, backend }) {
   function renderFarms() {
     const box = $('#farms', view);
     if (!box || !players) return;
-    const rows = players.filter(hasFarm).map((p) => { const s = snapshot(p.farm); return { p, s, rate: productionPerHour(s) }; }).sort((a, b) => b.rate - a.rate).slice(0, 10);
+    const rows = players.filter((p) => inSeason(p) && hasFarm(p)).map((p) => { const s = snapshot(p.farm); return { p, s, rate: productionPerHour(s) }; }).sort((a, b) => b.rate - a.rate).slice(0, 10);
     box.innerHTML = rows.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>#</th><th>Fermier</th><th class="r">Production</th><th class="r">Parcelles</th><th class="r">Singes</th><th class="r">Vendues</th><th></th></tr></thead><tbody>
       ${rows.map((r, i) => `<tr class="${r.p.uid === wallet.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${r.p.uid}">${avatarHTML(r.p, 'av-sm')}${esc(r.p.pseudo)}</button></td><td class="r"><b>${fmt(Math.round(r.rate))}</b> /h</td><td class="r">${r.s.own.length}</td><td class="r">${r.s.w}</td><td class="r">${fmt(r.s.sold || 0)}</td><td><button class="btn btn-ghost btn-sm" data-visit="${r.p.uid}">Visiter</button></td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">Personne n\'a encore de ferme. <a href="#/farm">Sois le premier !</a></p>';
@@ -89,7 +99,7 @@ export function mount(view, { wallet, backend }) {
     const box = $('#wk', view);
     if (!box || !players) return;
     const W = wkTab === 'cur' ? weekId() : prevWeekId();
-    const rows = weeklyRows(players, W);
+    const rows = weeklyRows(wkTab === 'cur' ? players.filter(inSeason) : players, W);
     box.innerHTML = rows.length ? `<div class="tbl-scroll"><table class="tbl"><thead><tr><th>#</th><th>Joueur</th><th class="r">Bénéfice</th><th class="r">Misé cette semaine</th></tr></thead><tbody>
       ${rows.slice(0, CONFIG.LEADERBOARD_SIZE).map((r, i) => `<tr class="${r.uid === wallet.uid ? 'me' : ''}"><td><span class="rank r${i + 1}">${i + 1}</span></td><td><button type="button" class="pl-link" data-player="${r.uid}">${avatarHTML(r, 'av-sm')}${esc(r.pseudo)}</button></td><td class="r"><b>${signed(Math.round(r.profit))}</b></td><td class="r">${fmt(r.wagered)}</td></tr>`).join('')}
       </tbody></table></div>` : '<p class="muted">Personne n\'a encore joué aux jeux de casino cette semaine-là.</p>';

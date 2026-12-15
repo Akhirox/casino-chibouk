@@ -109,6 +109,13 @@ export const ITEMS = [
   { id: 'ti-pilleur', cat: 'title', name: 'Pilleur de temples', exp: true },
   { id: 'fr-boussole', cat: 'frame', name: 'Boussole d\'or', exp: true },
   { id: 'cb-carte', cat: 'cardback', name: 'Carte au trésor', exp: true },
+  // V42 : exclusifs de la saison 1 (Automne 2026), selon le classement des fermes. Ceux d'un rang précis restent cachés tant qu'on ne les a pas.
+  { id: 'ti-s1', cat: 'title', name: 'Pionnier de l\'Automne', unlock: { s1: true } },
+  { id: 'fr-automne', cat: 'frame', name: 'Feuilles d\'automne', unlock: { s1farm: 3 } },
+  { id: 'ti-s1-1', cat: 'title', name: 'Roi des fermes · Automne 2026', unlock: { s1farm: 1, exact: true } },
+  { id: 'ti-s1-2', cat: 'title', name: 'Prince des fermes · Automne 2026', unlock: { s1farm: 2, exact: true } },
+  { id: 'ti-s1-3', cat: 'title', name: 'Baron des fermes · Automne 2026', unlock: { s1farm: 3, exact: true } },
+  ...Array.from({ length: 27 }, (_, i) => ({ id: `ti-s1-${i + 4}`, cat: 'title', name: `Fermier n°${i + 4} · Automne 2026`, unlock: { s1farm: i + 4, exact: true }, hide: true })),
 ];
 export const LOOT_ITEMS = ITEMS.filter((i) => i.loot);
 export const EXPEDITION_ITEMS = ITEMS.filter((i) => i.exp);
@@ -122,6 +129,8 @@ export function unlockText(it) {
   if (u.ach === 'my-all') return 'Débloquer tous les succès (hors Mythiques)';
   if (u.vip) return 'Atteindre le rang VIP Singe céleste';
   if (u.records) return `Détenir ${u.records} records en même temps`;
+  if (u.s1) return 'Avoir joué la saison 1 (Automne 2026)';
+  if (u.s1farm) return u.exact ? `Finir ${u.s1farm === 1 ? '1er' : u.s1farm + 'e'} du classement des fermes de la saison 1` : `Finir dans le top ${u.s1farm} des fermes de la saison 1`;
   if (it.exp) return 'Trouvé en expédition (ferme, onglet Domaine)';
   return '';
 }
@@ -136,7 +145,9 @@ export function checkUnlocks(wallet, ctx) {
         : u.mythic ? ctx.mythic >= u.mythic
           : u.ach ? !!(p.ach && p.ach.u && p.ach.u[u.ach])
             : u.vip ? ctx.vipIndex >= ctx.celesteIndex
-              : u.records ? ctx.records >= u.records : false;
+              : u.records ? ctx.records >= u.records
+                : u.s1 ? !!ctx.s1
+                  : u.s1farm ? (u.exact ? ctx.s1rank === u.s1farm : ctx.s1rank >= 1 && ctx.s1rank <= u.s1farm) : false;
     if (ok) fresh.push(it);
   }
   if (!fresh.length) return [];
@@ -241,7 +252,7 @@ export function mount(view, { wallet, backend }) {
     $$('.sh-tabs button', view).forEach((b) => b.classList.toggle('on', b.dataset.c === cat));
     $('#sh-desc', view).textContent = SHOP_CATS[cat].desc;
     const eq = equipped(wallet.p, cat);
-    $('#sh-grid', view).innerHTML = ITEMS.filter((i) => i.cat === cat).map((it) => {
+    $('#sh-grid', view).innerHTML = ITEMS.filter((i) => i.cat === cat && (!i.hide || owns(wallet.p, i.id))).map((it) => {
       const own = owns(wallet.p, it.id), on = eq === it.id;
       const btn = on ? `<button class="btn btn-ghost btn-sm" disabled>${icon('check')}Équipé</button>`
         : own ? `<button class="btn btn-ghost btn-sm" data-eq="${it.id}">Équiper</button>`

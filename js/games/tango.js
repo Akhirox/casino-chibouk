@@ -6,7 +6,7 @@ import { $, $$, fmt, modal, coinRain, CUR } from '../ui.js';
 import { monkeySVG } from '../art.js';
 import { sfx } from '../sfx.js';
 import { createGuard, judge, punish, tooFast, refusedHTML, lockBannerHTML, lockedUntil } from '../fairplay.js';
-import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong } from './free-common.js';
+import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong, bindNewGrid } from './free-common.js';
 import { submitRecord, recordEndHTML, fmtCs } from '../records.js';
 
 export const TANGO_LEVELS = [
@@ -53,13 +53,15 @@ export function mount(view, { wallet }) {
     const signAt = {};
     for (const k of pz.cons) signAt[`${k.r1},${k.c1},${k.r2 === k.r1 ? 'h' : 'v'}`] = k;
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">0:00,00</span><span class="fg-info" id="fg-info"></span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
       <div class="tg-board" id="tg-board">${[...Array(N * N).keys()].map((i) => {
         const r = Math.floor(i / N), c = i % N, h = signAt[`${r},${c},h`], v = signAt[`${r},${c},v`];
         return `<div class="tg-cell ${pz.givens[r][c] !== -1 ? 'given' : ''}" data-r="${r}" data-c="${c}"><span class="tg-sym"></span>
           ${h ? `<b class="tg-sign h" data-k="${r},${c},h">${h.t === '=' ? '=' : '×'}</b>` : ''}${v ? `<b class="tg-sign v" data-k="${r},${c},v">${v.t === '=' ? '=' : '×'}</b>` : ''}</div>`;
       }).join('')}</div>`;
     timer && timer.destroy();
+    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
     timer = makeTimer($('#fg-time', stage)); timer.start();
     guard && guard.destroy(); guard = createGuard(stage);
     $('#fg-undo', stage).onclick = undo;

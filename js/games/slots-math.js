@@ -33,7 +33,7 @@ export const PAYTABLE = {
   B: [20, 65, 260],
   C: [13, 40, 160],
   P: [9, 28, 100],
-  R: [8, 21, 72],
+  R: [8, 21, 72],   // RTP 100,1 % : la slot reste (un peu) en faveur du joueur, c'est voulu (le jackpot commun a été retiré en V42)
   N: [6, 18, 60],
   L: [5, 14, 46],
   K: [5, 14, 46],

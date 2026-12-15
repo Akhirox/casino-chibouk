@@ -46,6 +46,7 @@ function detail(g, i) {
     case 'crash': return i.crash ? `crash ${m(i.crash)}${i.cashed ? `, sorti ${m(i.cashed)}` : ''}` : '';
     case 'roulette': return i.number !== undefined ? `n° ${i.number}` : '';
     case 'plinko': return i.mult !== undefined ? m(i.mult) : '';
+    case 'lake': return i.lostAt ? `plouf au pas ${i.lostAt}` : i.steps !== undefined ? `${i.steps} pas` : '';
     case 'tower': return i.lostAt ? `explosé à l'étage ${i.lostAt}` : i.floors !== undefined ? `${i.floors} étage(s)` : '';
     case 'mines': return i.picks !== undefined ? `${i.picks} banane(s), ${i.mines} mine(s)${i.lost ? ', boum' : ''}` : '';
     case 'hilo': return i.steps !== undefined ? `${i.steps} bonne(s) réponse(s)${i.lost ? ', perdu' : ''}` : '';

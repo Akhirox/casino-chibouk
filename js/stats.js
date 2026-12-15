@@ -8,6 +8,7 @@ import { icon } from './art.js';
 import { getPlayers, playersFresh } from './players.js';
 import { avatarHTML } from './profile.js';
 import { vipBadge, vipOf, xMult } from './progress.js';
+import { seasonWagered } from './season.js';
 
 export const GAMES = [
   { k: 'slots', name: 'Chibouk Slot' },
@@ -23,16 +24,17 @@ export const GAMES = [
   { k: 'wheel', name: 'Roue du Singe' },
   { k: 'limbo', name: 'Limbo' },
   { k: 'scratch', name: 'Jeux à gratter' },
+  { k: 'lake', name: 'Lac gelé' },
   { k: 'jungle', name: 'Jungle Connect' },
   { k: 'craps', name: 'Craps' },
 ];
-export const GAME_LABEL = { slots: 'à la machine à sous', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue du Singe', limbo: 'au Limbo', scratch: 'aux jeux à gratter' };
+export const GAME_LABEL = { slots: 'à la machine à sous', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue du Singe', limbo: 'au Limbo', scratch: 'aux jeux à gratter', lake: 'au Lac gelé' };
 export const gname = (g) => `<span class="gname">${icon(g.k)}${g.name}</span>`;
 export const pct = (a, b) => (b ? (a / b * 100).toFixed(1).replace('.', ',') + ' %' : '—');
 export const signed = (n) => `<span class="${n >= 0 ? 'pos' : 'neg'}">${n >= 0 ? '+' : ''}${fmt(n)}</span>`;
 
 // Brundles distribués hors jeux (bonus, quiz, succès…), pour les chiffres globaux
-const FREE_KEYS = ['dailyTotal', 'breakerTotal', 'quizTotal', 'capitalsTotal', 'moviesTotal', 'flagsTotal', 'motusTotal', 'higherTotal', 'queensTotal', 'tangoTotal', 'pinpointTotal', 'sudokuTotal', 'demineurTotal', 'snakeTotal', 'tetrisTotal', 'memoryTotal', 'crosswordTotal', 'geoTotal', 'typingTotal', 'cultureTotal', 'giftTotal', 'recordTotal', 'farmTotal', 'questTotal', 'achTotal', 'rakebackTotal', 'vipupTotal', 'vipfreeTotal', 'jackpotTotal', 'challengeTotal', 'lootfreeTotal', 'cosmeticTotal'];
+const FREE_KEYS = ['dailyTotal', 'breakerTotal', 'quizTotal', 'capitalsTotal', 'moviesTotal', 'flagsTotal', 'motusTotal', 'higherTotal', 'queensTotal', 'tangoTotal', 'pinpointTotal', 'sudokuTotal', 'demineurTotal', 'snakeTotal', 'tetrisTotal', 'snowballTotal', 'memoryTotal', 'crosswordTotal', 'geoTotal', 'typingTotal', 'cultureTotal', 'giftTotal', 'recordTotal', 'farmTotal', 'questTotal', 'achTotal', 'rakebackTotal', 'vipupTotal', 'vipfreeTotal', 'jackpotTotal', 'challengeTotal', 'lootfreeTotal', 'cosmeticTotal'];
 
 export function globalNumbers(players) {
   const sum = (f) => players.reduce((a, p) => a + (f(p) || 0), 0);
@@ -99,7 +101,7 @@ export function mount(view, { wallet, backend }) {
       <div class="stat-card"><span>Quêtes du jour</span><b>${fmt(s.questsDone || 0)} terminées</b><small>${fmt(s.questTotal || 0)} ${CONFIG.CURRENCY} gagnés</small></div>
       <div class="stat-card"><span>Caisses</span><b>${fmt(s.casesOpened || 0)} ouvertes</b><small>${fmt(s.lootSpent || 0)} ${CONFIG.CURRENCY} dépensés · ${fmt(s.lootTotal || 0)} gagnés · boosts : +${fmt(s.lootfreeTotal || 0)}</small></div>
       <div class="stat-card"><span>Défis de la jungle</span><b>${fmt(s.challengesWon || 0)} remportés</b><small>${fmt(s.challengeTotal || 0)} ${CONFIG.CURRENCY} gagnés</small></div>
-      <div class="stat-card"><span>VIP & jackpot</span><b>${vipBadge(wallet.p)}</b><small>Multi gratuit ${xMult(vipOf(s.totalWagered).mult)} · bonus VIP sur les gains gratuits : ${fmt(s.vipfreeTotal || 0)} · rakeback : ${fmt(s.rakebackTotal || 0)} · bonus de rang : ${fmt(s.vipupTotal || 0)} · jackpots : ${fmt(s.jackpotTotal || 0)} · boutique : −${fmt(s.shopSpent || 0)}</small></div>
+      <div class="stat-card"><span>VIP & jackpot</span><b>${vipBadge(wallet.p)}</b><small>Multi gratuit ${xMult(vipOf(seasonWagered(wallet.p)).mult)} · bonus VIP sur les gains gratuits : ${fmt(s.vipfreeTotal || 0)} · rakeback : ${fmt(s.rakebackTotal || 0)} · bonus de rang : ${fmt(s.vipupTotal || 0)} · jackpots : ${fmt(s.jackpotTotal || 0)} · boutique : −${fmt(s.shopSpent || 0)}</small></div>
       <div class="stat-card"><span>Casse-briques</span><b>${fmt(s.breakerLevels)} niveaux</b><small>${fmt(s.breakerTotal)} ${CONFIG.CURRENCY} gagnés</small></div>
       <div class="stat-card"><span>Calcul mental</span><b>${fmt(s.quizCorrect || 0)} bonnes rép.</b><small>${fmt(s.quizRounds || 0)} parties · ${fmt(s.quizTotal || 0)} ${CONFIG.CURRENCY} gagnés · ${fmt(s.quizPerfect || 0)} sans-faute${s.quizHardCorrect ? ` · difficile : ${fmt(s.quizHardCorrect)} bonnes rép., ${fmt(s.quizHardPerfect || 0)} sans-faute` : ''}</small></div>
       <div class="stat-card"><span>Quiz capitales</span><b>${fmt(s.capitalsCorrect || 0)} bonnes rép.</b><small>${fmt(s.capitalsRounds || 0)} parties · ${fmt(s.capitalsTotal || 0)} ${CONFIG.CURRENCY} gagnés · ${fmt(s.capitalsPerfect || 0)} sans-faute${s.capitalsExpertCorrect ? ` · expert : ${fmt(s.capitalsExpertCorrect)} bonnes rép., ${fmt(s.capitalsExpertPerfect || 0)} sans-faute` : ''}</small></div>
@@ -113,6 +115,7 @@ export function mount(view, { wallet, backend }) {
       <div class="stat-card"><span>Sudoku</span><b>${pl(s.sudokuWon, 'grille')}</b><small>${fmt(s.sudokuTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${bt(s['sudokuBest' + i])}`).join(', ')}</small></div>
       <div class="stat-card"><span>Démineur</span><b>${fmt(s.demineurWon || 0)} / ${fmt(s.demineurRounds || 0)} gagnées</b><small>${fmt(s.demineurTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${bt(s['demineurBest' + i])}`).join(', ')}</small></div>
       <div class="stat-card"><span>Snake</span><b>${pl(s.snakeBananas, 'banane')}</b><small>${pl(s.snakeRounds, 'partie')} · ${fmt(s.snakeTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${fmt(s['snakeBest' + i] || 0)}`).join(', ')}</small></div>
+      <div class="stat-card"><span>Boule de neige</span><b>${fmt(s.snowballBest0 || 0)} pts</b><small>${pl(s.snowballRounds, 'partie')} · ${fmt(s.snowballMerges || 0)} fusions · tuile max ${s.snowballTop ? fmt(2 ** s.snowballTop) : '—'} · ${fmt(s.snowballTotal || 0)} ${CONFIG.CURRENCY} · record Blizzard ${fmt(s.snowballBest1 || 0)} pts</small></div>
       <div class="stat-card"><span>Tetris</span><b>${pl(s.tetrisLines, 'ligne')}</b><small>${pl(s.tetrisRounds, 'partie')} · ${fmt(s.tetrisTetris || 0)} Tetris · ${fmt(s.tetrisTotal || 0)} ${CONFIG.CURRENCY} · records : infini ${fmt(s.tetrisBest0 || 0)} lignes, challenge ${fmt(s.tetrisBest1 || 0)} pts (niveau ${s.tetrisLv || 0})</small></div>
       <div class="stat-card"><span>Memory</span><b>${pl(s.memoryWon, 'partie')} gagnée${(s.memoryWon || 0) > 1 ? 's' : ''}</b><small>${fmt(s.memoryTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${s['memoryBest' + i] ? s['memoryBest' + i] + ' coups' : '—'}`).join(', ')}</small></div>
       <div class="stat-card"><span>Mots croisés</span><b>${pl(s.crosswordWon, 'grille')}</b><small>${fmt(s.crosswordTotal || 0)} ${CONFIG.CURRENCY} · ${fmt(s.crosswordClean || 0)} sans aide · records : ${LV.map((l, i) => `${l} ${bt(s['crosswordBest' + i])}`).join(', ')}</small></div>

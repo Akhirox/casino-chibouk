@@ -3,7 +3,7 @@ import { CONFIG } from './config.js';
 import { monkeySVG } from './art.js';
 import { $, esc } from './ui.js';
 
-const CASINO = ['slots', 'jungle', 'craps', 'blackjack', 'roulette', 'plinko', 'crash', 'tower', 'mines', 'dice', 'hilo', 'keno', 'wheel', 'limbo'];
+const CASINO = ['slots', 'jungle', 'craps', 'blackjack', 'roulette', 'plinko', 'crash', 'tower', 'mines', 'dice', 'hilo', 'keno', 'wheel', 'limbo', 'lake'];
 const CUR = CONFIG.CURRENCY;
 
 // route : page où l'astuce a du sens ('*' = partout) ; when : condition facultative ; go : bouton vers une page
@@ -13,16 +13,14 @@ export const TIPS = [
   { id: 'tower-plan', route: ['tower'], text: 'Pour l\'auto de la Tower, clique sur les cases du plateau avant de lancer : tu traces ton parcours étage par étage. « Jusqu\'en haut » le fait grimper les 9 étages.' },
   { id: 'vip-click', route: ['lobby', 'stats', 'profile'], text: 'Clique sur un rang VIP (n\'importe où sur le site) pour voir tous les rangs et leurs avantages : bonus de passage, rakeback et multiplicateur des gains gratuits.' },
   { id: 'ach-sort', route: ['achievements'], text: 'Le menu « Trier » de la page des succès montre les plus rares, ou les derniers obtenus par tout le monde.' },
-  { id: 'jp-odds', route: ['slots'], text: 'Le bandeau JACKPOT au-dessus des rouleaux affiche ta chance de le remporter avec ta mise actuelle. Clique dessus pour les détails.' },
   { id: 'global', route: ['stats'], text: 'L\'onglet « Le casino » de la page Stats montre tout ce que les singes ont misé, gagné et dépensé, et le RTP réel de chaque jeu.' },
   { id: 'quests', route: ['lobby'], text: 'Trois quêtes du jour t\'attendent sur l\'accueil (facile, moyenne, difficile). Elles avancent toutes seules pendant que tu joues.' },
   { id: 'vip', route: ['lobby', 'stats'], text: 'Plus tu mises, plus ton rang VIP monte : chaque nouveau rang t\'offre un bonus, et une petite part de chaque mise tombe dans ta cagnotte de rakeback, à récupérer quand tu veux sur l\'accueil.' },
   { id: 'challenge', route: ['lobby'], text: 'Le défi de la jungle change toutes les 12 minutes, pour tout le monde en même temps. Les 3 premiers qui le réussissent montent sur le podium (100 %, 60 % et 35 % de la récompense) : regarde le chrono et fonce !' },
-  { id: 'jackpot', route: ['slots'], text: 'Le jackpot commun grossit avec chaque spin de la Chibouk Slot, et il peut tomber sur n\'importe quel spin. Plus ta mise est grosse, plus tu as de chances.' },
   { id: 'shop', route: ['lobby', 'profile'], when: (w) => w.balance >= 10000, text: `Tu as des ${CUR} qui dorment ? La boutique propose des cadres d'avatar, des titres, des dos de cartes, des thèmes de slot et des effets de victoire.`, go: ['Boutique', '#/shop'] },
   { id: 'weekly', route: ['ranking'], text: 'Le classement de la semaine compte ton bénéfice du lundi au dimanche : le premier gagne un trophée permanent sur son profil.' },
   { id: 'history', route: CASINO, text: 'L\'onglet « Historique » du classement à côté du jeu montre tes 50 dernières parties.' },
-  { id: 'feed', route: ['lobby'], text: '« En direct de la jungle » montre les exploits de tout le monde : gros gains, succès rares, jackpots…' },
+  { id: 'feed', route: ['lobby'], text: '« En direct de la jungle » montre les exploits de tout le monde : gros gains, succès rares, fermes…' },
   { id: 'menu', route: ['lobby'], text: 'Les jeux sont rangés dans les menus « Casino » et « Gratuit » en haut (en bas sur téléphone).' },
   { id: 'motus', route: ['lobby', 'motus'], text: 'Le mot du jour est le même pour tout le monde. Une fois trouvé, « Copier mon résultat » te donne une grille à envoyer à tes potes, sans révéler le mot.' },
   { id: 'hilo', route: ['hilo'], text: 'Au Hi-Lo, les flèches ↑ et ↓ du clavier servent à parier, et Espace pour miser ou encaisser.' },
@@ -46,17 +44,19 @@ export const TIPS = [
   { id: 'bj-split', route: ['blackjack'], text: 'Ici on peut séparer n\'importe quelles deux cartes, même un roi et une dame. Jusqu\'à 4 mains !' },
   { id: 'rl-remove', route: ['roulette'], text: 'Clique plusieurs fois sur une case pour empiler tes jetons. Clic droit sur une case pour la vider.' },
   { id: 'cr-auto', route: ['crash'], text: 'Règle un « Encaissement auto » pour sortir pile au multiplicateur voulu, sans avoir à cliquer au bon moment.' },
-  { id: 'leave', route: ['tower', 'mines'], text: 'Si tu quittes la page en pleine partie, tes gains sont encaissés automatiquement au palier atteint. Rien n\'est perdu.' },
+  { id: 'lake-tip', route: ['lake'], text: 'Au Lac gelé, la glace s\'amincit : chaque pas est plus risqué que le précédent. Le pourcentage sous chaque plaque indique sa chance de craquer.' },
+  { id: 'leave', route: ['tower', 'mines', 'lake'], text: 'Si tu quittes la page en pleine partie, tes gains sont encaissés automatiquement au palier atteint. Rien n\'est perdu.' },
   { id: 'dice', route: ['dice'], text: 'Plus ta chance est faible, plus le dé paie : 1 % de chance = ×99. Tu peux aussi parier « au-dessus » au lieu de « en dessous ».' },
   { id: 'plinko', route: ['plinko'], text: 'En risque élevé, les coins paient jusqu\'à ×1000… mais le centre paie très peu. À toi de voir !' },
   { id: 'quiz-keys', route: ['capitals', 'movies'], text: 'Au clavier, réponds avec les touches 1 à 4 (ou A à D), puis Entrée pour passer à la question suivante.' },
   { id: 'cap-expert', route: ['capitals'], text: 'Essaie le mode Expert : pas de propositions, il faut écrire la réponse… mais les gains sont doublés !' },
-  { id: 'vip-free', route: ['quiz', 'capitals', 'movies', 'flags', 'motus', 'higher', 'breaker', 'queens', 'tango', 'pinpoint', 'sudoku', 'demineur', 'snake', 'tetris', 'memory', 'crossword', 'lobby'], text: 'Ton rang VIP multiplie tous tes gains gratuits : roue du jour, quêtes, quiz, sudoku, snake… De ×1,2 au rang Tamarin jusqu\'à ×10 pour le Roi Singe.' },
+  { id: 'vip-free', route: ['quiz', 'capitals', 'movies', 'flags', 'motus', 'higher', 'breaker', 'queens', 'tango', 'pinpoint', 'sudoku', 'demineur', 'snake', 'tetris', 'snowball', 'memory', 'crossword', 'lobby'], text: 'Ton rang VIP multiplie tous tes gains gratuits : roue du jour, quêtes, quiz, sudoku, snake… De ×1,2 au rang Tamarin jusqu\'à ×10 pour le Roi Singe.' },
   { id: 'queens-x', route: ['queens'], text: 'Queens : glisse le doigt (ou la souris) sur une ligne ou une zone pour la couvrir de croix d\'un coup. Une zone toute petite, c\'est souvent là que tout commence !' },
   { id: 'tango-tip', route: ['tango'], text: 'Tango : deux soleils côte à côte ? Les cases juste avant et juste après sont forcément des lunes. Clic droit pour poser directement une lune.' },
   { id: 'pp-tip', route: ['pinpoint'], text: 'Pinpoint : pas besoin de la formulation exacte, un mot-clé suffit (« fromages », « planètes »…). Une petite faute de frappe passe aussi.' },
   { id: 'sd-tip', route: ['sudoku'], text: 'Sudoku : active les Notes (touche N) pour écrire les chiffres possibles en petit. Elles s\'effacent toutes seules quand tu poses un chiffre.' },
   { id: 'ms-tip', route: ['demineur'], text: 'Démineur : clique sur un chiffre déjà entouré de ses drapeaux pour découvrir toutes ses voisines d\'un coup. Sur téléphone, appui long pour un drapeau.' },
+  { id: 'sb-tip', route: ['snowball'], text: 'Boule de neige : garde ta plus grosse tuile dans un coin et pousse surtout dans deux directions (bas et gauche, par exemple). Évite la direction qui la sort de son coin !' },
   { id: 'tt-tip', route: ['tetris'], text: 'Tetris : la pièce fantôme montre où elle va tomber. Espace la fait tomber d\'un coup, C la met en réserve. Garde un couloir libre sur le côté pour placer les barres et faire des Tetris (4 lignes) !' },
   { id: 'sn-tip', route: ['snake'], text: 'Snake : Espace pour faire une pause. Sur téléphone, glisse sur le terrain ou utilise les flèches en dessous.' },
   { id: 'cr-ff', route: ['crash'], text: 'Une fois ta mise encaissée, la fusée accélère pour finir la manche plus vite : pas besoin d\'attendre pour rejouer.' },

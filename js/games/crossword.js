@@ -6,7 +6,7 @@ import { $, $$, esc, fmt, coinRain, CUR } from '../ui.js';
 import { monkeySVG } from '../art.js';
 import { sfx } from '../sfx.js';
 import { createGuard, judge, punish, tooFast, refusedHTML, lockBannerHTML, lockedUntil } from '../fairplay.js';
-import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, fmtTimeLong } from './free-common.js';
+import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, fmtTimeLong, bindNewGrid } from './free-common.js';
 import { submitRecord, recordEndHTML, fmtCs } from '../records.js';
 
 export const CW_LEVELS = [
@@ -55,12 +55,14 @@ export function mount(view, { wallet }) {
     sel = { r: first.r, c: first.c }; dir = first.dir;
     const clueList = (d) => pz.words.filter((w) => w.dir === d).sort((a, b) => a.n - b.n).map((w) => `<li data-w="${pz.words.indexOf(w)}"><b>${w.n}.</b> ${esc(w.clue)} <small>(${w.word.length})</small></li>`).join('');
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">0:00,00</span><span class="fg-info" id="cw-info"></span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="cw-check">Vérifier</button><button class="btn btn-ghost btn-sm" id="cw-hint">Révéler une lettre</button></span></div>
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="cw-check">Vérifier</button><button class="btn btn-ghost btn-sm" id="cw-hint">Révéler une lettre</button></span></div>
       <div class="cw-clue" id="cw-clue"></div>
       <div class="cw-layout"><div class="cw-gridwrap"><div class="cw-grid" id="cw-grid" style="--cols:${pz.cols};--rows:${pz.rows}">${pz.grid.map((row, r) => row.map((ch, c) => ch ? `<div class="cw-cell" data-r="${r}" data-c="${c}">${pz.numbers[key(r, c)] ? `<i>${pz.numbers[key(r, c)]}</i>` : ''}<span></span></div>` : '<div class="cw-cell blk"></div>').join('')).join('')}</div>
         <input id="cw-input" class="cw-input" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Lettre"></div>
         <div class="cw-clues"><h4>Horizontalement</h4><ol>${clueList('h')}</ol><h4>Verticalement</h4><ol>${clueList('v')}</ol></div></div>`;
     timer && timer.destroy();
+    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
     timer = makeTimer($('#fg-time', stage)); timer.start();
     guard && guard.destroy(); guard = createGuard(stage);
     const input = $('#cw-input', stage);

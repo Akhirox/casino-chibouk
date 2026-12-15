@@ -3,6 +3,7 @@ import { CONFIG } from './config.js';
 import { parisDate } from './wallet.js';
 import { randInt } from './games/slots-math.js';
 import { cosBonus } from './bonus.js';
+import { seasonWagered } from './season.js';
 
 /* ------------------------------ VIP ------------------------------ */
 // Rang selon le total misé depuis toujours.
@@ -39,11 +40,11 @@ export function vipProgress(totalWagered = 0) {
   const v = vipOf(totalWagered);
   return v.next ? Math.max(0, Math.min(100, ((totalWagered - v.min) / (v.next.min - v.min)) * 100)) : 100;
 }
-export const vipBadge = (p) => { const v = vipOf((p.stats && p.stats.totalWagered) || 0); return `<span class="vip-badge vip-${v.id}" style="--vc:${v.color}" title="Rang VIP : ${v.name} (clique pour voir tous les rangs)" data-vip>${v.name}</span>`; };
+export const vipBadge = (p) => { const v = vipOf(seasonWagered(p)); return `<span class="vip-badge vip-${v.id}" style="--vc:${v.color}" title="Rang VIP : ${v.name} (clique pour voir tous les rangs)" data-vip>${v.name}</span>`; };
 export const xMult = (m) => '×' + String(Math.round(m * 100) / 100).replace('.', ',');
 // Multiplicateur des gains gratuits : rang VIP × bonus permanent gagné dans les caisses (p.loot.perm, ex. 0,05 = +5 %)
 export const permBonus = (p) => Math.max(0, Math.min(0.5, (p && p.loot && p.loot.perm) || 0));
-export const freeMult = (wallet) => Math.round(vipOf(wallet.stats.totalWagered).mult * (1 + permBonus(wallet.p)) * 1000) / 1000;
+export const freeMult = (wallet) => Math.round(vipOf(seasonWagered(wallet.p)).mult * (1 + permBonus(wallet.p)) * 1000) / 1000;
 // bonus permanent « roue du jour » des coffres royaux (plafonné à +300 %)
 export const wheelPerm = (p) => Math.max(0, Math.min(3, (p && p.loot && p.loot.wheel) || 0));
 // Quêtes et roue du jour : bonus VIP × titre équipé
@@ -63,14 +64,14 @@ export function claimRake(wallet) {
 
 // Rakeback proportionnel à l'avantage du casino de chaque jeu (référence : 1 %, les jeux à 99 %) :
 // blackjack bien joué ~0,5 % → ×0,4 ; tickets 2 % → ×2,3 ; roulette 2,7 % → ×3,7. Ainsi, aux rangs élevés,
-// chaque jeu reste entre 99,5 et 99,9 % de retour effectif. La slot (RTP ≥ 100 % avec le jackpot) garde ×1 pour l'instant.
+// chaque jeu reste entre 99,5 et 99,9 % de retour effectif. La slot (RTP 100,1 %) garde ×1 : c'est la petite faille assumée du casino.
 export const RAKE_WEIGHT = { blackjack: 0.4, scratch: 2.3, roulette: 3.7, craps: 0.4 }; // craps : la cote est à 0 % d'avantage
 
 // Suivi des rangs : rakeback sur chaque mise de casino + bonus de passage de rang (une seule fois par rang)
 export function initVip(wallet, onUp) {
   wallet.freeMult = () => freeMult(wallet);
   const pay = () => {
-    const v = vipOf(wallet.stats.totalWagered);
+    const v = vipOf(seasonWagered(wallet.p));
     const done = Number.isInteger(wallet.p.vipLevel) ? wallet.p.vipLevel : 0;
     if (v.index <= done) return;
     let bonus = 0;
@@ -83,7 +84,7 @@ export function initVip(wallet, onUp) {
     if (!e || e.type !== 'bet' || !wallet.stats.games[e.game]) return;
     const wgt = RAKE_WEIGHT[e.game] ?? 1;
     // dos de cartes équipé : seulement sur les jeux à faible marge (roulette et tickets resteraient sinon au-dessus de 100 %)
-    const rate = vipOf(wallet.stats.totalWagered).rb * wgt * (wgt <= 1 ? 1 + cosBonus(wallet.p, 'rake') : 1);
+    const rate = vipOf(seasonWagered(wallet.p)).rb * wgt * (wgt <= 1 ? 1 + cosBonus(wallet.p, 'rake') : 1);
     if (rate > 0) wallet.p.rake = { ...(wallet.p.rake || { total: 0 }), pot: rakePot(wallet) + e.amount * rate };
     pay();
   });
@@ -97,7 +98,7 @@ export function initVip(wallet, onUp) {
     let diff = 0;
     for (let i = 1; i <= done; i++) if (OLD_UP[VIP[i].id] != null) diff += Math.max(0, VIP[i].up - OLD_UP[VIP[i].id]);
     wallet.p.vipV = 24;
-    if (diff > 0) { wallet.credit('vipup', diff, { rank: 'rattrapage', index: done }); onUp && onUp({ ...vipOf(wallet.stats.totalWagered), name: 'Rattrapage des bonus de rang' }, diff); }
+    if (diff > 0) { wallet.credit('vipup', diff, { rank: 'rattrapage', index: done }); onUp && onUp({ ...vipOf(seasonWagered(wallet.p)), name: 'Rattrapage des bonus de rang' }, diff); }
   }
   return { destroy: () => { off(); wallet.freeMult = null; } };
 }
@@ -109,14 +110,14 @@ export function spinDaily(wallet, bonus = false) {
   const seg = randInt(CONFIG.DAILY_WHEEL.length);
   const n = bonus ? Math.max(1, (wallet.p.streak && wallet.p.streak.n) || 1) : wallet.nextStreak();
   const mult = streakMult(n);
-  const vip = vipOf(wallet.stats.totalWagered), fm = freeMult(wallet);
+  const vip = vipOf(seasonWagered(wallet.p)), fm = freeMult(wallet);
   const cb = cosBonus(wallet.p, 'daily') + wheelPerm(wallet.p); // titre équipé + bonus permanent « roue du jour » des coffres royaux
   return { seg, base: CONFIG.DAILY_WHEEL[seg], streak: n, mult, vip: fm, vipName: vip.name, cos: cb, amount: Math.round(CONFIG.DAILY_WHEEL[seg] * mult * fm * (1 + cb)) };
 }
 
 /* ------------------------------ Quêtes du jour ------------------------------ */
-const CASINO = { slots: 'à la Chibouk Slot', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue', limbo: 'au Limbo', scratch: 'aux jeux à gratter' };
-const ROUNDS = { slots: 40, jungle: 30, craps: 20, blackjack: 12, roulette: 15, plinko: 40, crash: 15, tower: 10, mines: 10, dice: 40, hilo: 10, keno: 20, wheel: 30, limbo: 30, scratch: 15 };
+const CASINO = { slots: 'à la Chibouk Slot', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue', limbo: 'au Limbo', scratch: 'aux jeux à gratter', lake: 'au Lac gelé' };
+const ROUNDS = { slots: 40, jungle: 30, craps: 20, blackjack: 12, roulette: 15, plinko: 40, crash: 15, tower: 10, mines: 10, dice: 40, hilo: 10, keno: 20, wheel: 30, limbo: 30, scratch: 15, lake: 10 };
 const QUIZ = { quiz: 'au calcul mental', capitals: 'au quiz capitales', movies: 'au quiz ciné', flags: 'au quiz drapeaux', geo: 'au quiz géographie', culture: 'au quiz Culture G' };
 
 // Modèles : tier 0 = facile, 1 = moyen, 2 = difficile. n = objectif, ev(e, q) = progression apportée par l'événement
@@ -140,6 +141,7 @@ TEMPLATES.push(
   { id: 'bjbj', tier: 2, n: 1, text: () => 'Fais un blackjack naturel', ev: (e) => (e.type === 'round' && e.game === 'blackjack' && e.info && e.info.bj ? 1 : 0) },
   { id: 'queens1', tier: 0, n: 1, text: () => 'Résous une grille de Queens', ev: (e) => (e.type === 'free' && e.game === 'queens' && e.extra && e.extra.Won ? 1 : 0) },
   { id: 'pinpoint1', tier: 0, n: 1, text: () => 'Trouve une catégorie à Pinpoint', ev: (e) => (e.type === 'free' && e.game === 'pinpoint' && e.extra && e.extra.Won ? 1 : 0) },
+  { id: 'snowball128', tier: 0, n: 1, text: () => 'Fais apparaître un pingouin (128) à Boule de neige', ev: (e) => (e.type === 'free' && e.game === 'snowball' && e.extra && e.extra.Reach7 ? 1 : 0) },
   { id: 'tetris20', tier: 0, n: 1, text: () => 'Fais 20 lignes en une partie de Tetris', ev: (e) => (e.type === 'free' && e.game === 'tetris' && e.extra && e.extra.Lines >= 20 ? 1 : 0) },
   { id: 'snake10', tier: 0, n: 1, text: () => 'Mange 10 bananes en une partie de Snake', ev: (e) => (e.type === 'free' && e.game === 'snake' && e.extra && e.extra.Bananas >= 10 ? 1 : 0) },
   { id: 'tango2', tier: 1, n: 2, text: (n) => `Résous ${n} grilles de Tango`, ev: (e) => (e.type === 'free' && e.game === 'tango' && e.extra && e.extra.Won ? 1 : 0) },

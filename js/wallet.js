@@ -22,7 +22,9 @@ export function msUntilParisMidnight() {
   return Math.max(0, (86400 - secs) * 1000);
 }
 
-const SYNC_FIELDS = ['balance', 'lastDaily', 'breakerLevel', 'slotFS', 'stats', 'ach', 'shop', 'day', 'streak', 'week', 'lastWeek', 'rake', 'vipLevel', 'farm', 'vault', 'fair', 'adminRev', 'updatedAt', 'pseudo', 'pseudoLower', 'lastLogin', 'vipV', 'loot', 'vaultT', 'craps'];
+const SYNC_FIELDS = ['balance', 'lastDaily', 'breakerLevel', 'slotFS', 'stats', 'ach', 'shop', 'day', 'streak', 'week', 'lastWeek', 'rake', 'vipLevel', 'farm', 'vault', 'fair', 'adminRev', 'updatedAt', 'pseudo', 'pseudoLower', 'lastLogin', 'vipV', 'loot', 'vaultT', 'craps',
+  // V42 : saisons (numéro, archives des saisons passées, point de départ des comptes, héritage de la ferme, calendrier de l'hiver)
+  'season', 'seasons', 'sw0', 'sb', 'sst', 'heir', 'avent', 'dach'];
 
 // Semaine ISO (lundi → dimanche, heure de Paris), ex : « 2026-W42 »
 export function weekId(d = new Date()) {
@@ -65,7 +67,9 @@ export class Wallet {
       const signed = !!(saved && bk.sig && bk.sig === (await bkSign(user.uid, bk.json)));
       const ok = bk && bk.dirty && signed
         && (saved.updatedAt || 0) > (profile.updatedAt || 0) && Date.now() - (saved.updatedAt || 0) < 86400000
-        && (saved.adminRev || 0) === (profile.adminRev || 0) && !profile.banned;
+        && (saved.adminRev || 0) === (profile.adminRev || 0) && !profile.banned
+        // jamais une sauvegarde d'une autre saison (elle remettrait l'ancien solde après le passage de saison)
+        && (saved.season || 1) === (profile.season || 1);
       if (ok) {
         w.p = { ...profile, ...saved, adminRev: profile.adminRev || 0, banned: profile.banned || false };
         w.dirty = true;
@@ -271,10 +275,11 @@ export class Wallet {
   }
 
   // Coffre-fort : des Brundles mis à l'abri, qu'on ne peut pas miser par erreur. Dépôt et retrait libres.
-  // Intérêts : 5 % par jour (+ bonus de l'effet de victoire équipé), au prorata du temps passé dans le coffre.
+  // Intérêts : 3 % par jour (5 % en saison 1) (+ bonus de l'effet de victoire équipé), au prorata du temps passé dans le coffre.
   // Calculés à la volée (aucune écriture en plus) et ajoutés au coffre à chaque dépôt, retrait ou sauvegarde.
   // + bonus permanent des caisses (p.loot.vault, plafonné à +100 %)
-  get vaultRate() { return CONFIG.VAULT_DAILY_RATE * (1 + cosBonus(this.p, 'vault') + Math.min(1, Math.max(0, (this.p.loot && this.p.loot.vault) || 0))); }
+  // V42 : 3 % par jour, bonus (effet équipé + caisses) plafonnés à +100 % → 6 % par jour au plus
+  get vaultRate() { return CONFIG.VAULT_DAILY_RATE * (1 + Math.min(1, cosBonus(this.p, 'vault') + Math.max(0, (this.p.loot && this.p.loot.vault) || 0))); }
   vaultPending(now = Date.now()) {
     const v = Math.max(0, this.p.vault || 0), t = this.p.vaultT || now;
     return v > 0 ? v * this.vaultRate * Math.max(0, now - t) / 86400000 : 0;

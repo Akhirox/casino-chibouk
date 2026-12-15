@@ -4,6 +4,7 @@ import { lootPerm, sellBoost, activeBoosts, stackMult, STACK_CAP, syncLatePerms 
 import { openBoostDetail, boostDetailHTML } from './boostdetail.js';
 import { EXPEDITION_ITEMS, owns } from './shop.js';
 import * as F from './farm-core.js';
+import { eventSellBonus, prestigeCap, frDate } from './season.js';
 import { $, $$, fmt, money, esc, toast, modal, coinRain, CUR } from './ui.js';
 import { icon } from './art.js';
 import { sfx } from './sfx.js';
@@ -139,6 +140,8 @@ export function boardHTML(f, { sel = -1, readOnly = false, now = Date.now() } = 
 /* ------------------------------ minuterie globale ------------------------------ */
 // Fait avancer la ferme toutes les secondes (où qu'on soit sur le site) : chantiers terminés, stock plein, paliers.
 export function initFarm(wallet) {
+  F.setPrestigeLimit({ ...prestigeCap(), next: frDate(prestigeCap().next) }); // V42 : palier de prestige de la semaine
+  syncLatePerms(wallet.p);
   let fullWarned = false, lastAuto = 0, lastToast = 0;
   const iv = setInterval(() => {
     const raw = wallet.p.farm;
@@ -161,7 +164,7 @@ export function initFarm(wallet) {
 }
 function save(wallet, act, extra = {}) { wallet.touch({ type: 'farm', act, ...extra }); }
 // Prix de vente complet d'une banane (marché, Grand Port, Bourse, thème équipé, bonus permanents, boosts de vente)
-export const fullSellRate = (p, fm) => F.sellRate(fm) * (1 + cosBonus(p, 'farm') + lootPerm(p, 'sell')) * sellBoost(p);
+export const fullSellRate = (p, fm) => F.sellRate(fm) * (1 + cosBonus(p, 'farm') + lootPerm(p, 'sell') + eventSellBonus()) * sellBoost(p); // V42 : + Marché de Noël
 // V40 : Comptoir des Singes : le surplus mis de côté quand l'entrepôt est plein est vendu tout seul
 function autoSell(wallet, fm, quiet = false) {
   const n = Math.floor(fm.ov || 0);

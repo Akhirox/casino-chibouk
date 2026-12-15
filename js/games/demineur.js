@@ -5,7 +5,7 @@ import { $, $$, fmt, modal, coinRain, CUR } from '../ui.js';
 import { bombTileSVG, monkeySVG } from '../art.js';
 import { sfx } from '../sfx.js';
 import { createGuard, judge, punish, tooFast, refusedHTML, lockBannerHTML, lockedUntil } from '../fairplay.js';
-import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, fmtTime, fmtTimeLong } from './free-common.js';
+import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, fmtTime, fmtTimeLong, bindNewGrid } from './free-common.js';
 import { submitRecord, recordEndHTML, fmtCs } from '../records.js';
 
 export const MS_LEVELS = [
@@ -47,10 +47,12 @@ export function mount(view, { wallet }) {
     mine = new Uint8Array(R * C); open = new Uint8Array(R * C); flag = new Uint8Array(R * C); adj = new Uint8Array(R * C);
     state = 'play'; started = false; boom = -1;
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">${fmtTime(L.limit)}</span><span class="fg-info" id="fg-info"></span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm ms-fbtn" id="ms-flagmode">${FLAG}<span>Drapeau : non</span></button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle partie</button><button class="btn btn-ghost btn-sm ms-fbtn" id="ms-flagmode">${FLAG}<span>Drapeau : non</span></button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
       <div class="ms-scroll"><div class="ms-board" id="ms-board" style="--cols:${C}">${[...Array(R * C).keys()].map((i) => `<div class="ms-cell" data-i="${i}"></div>`).join('')}</div></div>`;
     sizeBoard();
     timer && timer.destroy();
+    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
     timer = makeTimer($('#fg-time', stage), { limit: L.limit, onEnd: () => lose(true) });
     guard && guard.destroy(); guard = createGuard(stage);
     $('#ms-flagmode', stage).onclick = () => { flagMode = !flagMode; $('#ms-flagmode span', stage).textContent = `Drapeau : ${flagMode ? 'oui' : 'non'}`; $('#ms-flagmode', stage).classList.toggle('on', flagMode); };

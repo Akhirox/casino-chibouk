@@ -14,11 +14,11 @@ export const TIERS = {
 
 export const CATEGORIES = {
   global: 'Global', slots: 'Chibouk Slot', jungle: 'Jungle Connect', craps: 'Craps', blackjack: 'Blackjack', roulette: 'Roulette', plinko: 'Plinkoko',
-  crash: 'Crashibouk', tower: 'Tower', mines: 'Mines', dice: 'Dice', hilo: 'Hi-Lo', keno: 'Keno', wheel: 'Roue du Singe', limbo: 'Limbo', scratch: 'Jeux à gratter',
+  crash: 'Crashibouk', tower: 'Tower', mines: 'Mines', dice: 'Dice', hilo: 'Hi-Lo', keno: 'Keno', wheel: 'Roue du Singe', limbo: 'Limbo', scratch: 'Jeux à gratter', lake: 'Lac gelé',
   free: 'Jeux gratuits', farm: 'Ferme', progress: 'Progression', mythic: 'Mythiques',
 };
 
-const CASINO_GAMES = ['slots', 'jungle', 'craps', 'blackjack', 'roulette', 'plinko', 'crash', 'tower', 'mines', 'dice', 'hilo', 'keno', 'wheel', 'limbo', 'scratch'];
+const CASINO_GAMES = ['slots', 'jungle', 'craps', 'blackjack', 'roulette', 'plinko', 'crash', 'tower', 'mines', 'dice', 'hilo', 'keno', 'wheel', 'limbo', 'scratch', 'lake'];
 const st = (w) => w.p.stats;
 const g = (w, k) => st(w).games[k] || {};
 const parisHour = () => +new Intl.DateTimeFormat('en-GB', { timeZone: CONFIG.TIMEZONE, hour: '2-digit', hourCycle: 'h23' }).format(new Date());
@@ -105,6 +105,11 @@ export const ACHIEVEMENTS = [
   { id: 'tw-top', cat: 'tower', tier: 'silver', name: 'Sommet de la jungle', desc: 'Atteindre le 9e étage de la Tower.', test: (e) => isRound(e, 'tower') && I(e).top },
   { id: 'tw-top-master', cat: 'tower', tier: 'legend', name: 'Maître grimpeur', desc: 'Atteindre le sommet en difficulté Maître.', test: (e) => isRound(e, 'tower') && I(e).top && I(e).level === 'master' },
   { id: 'tw-vertigo', cat: 'tower', tier: 'bronze', name: 'Vertige', desc: 'Exploser au tout dernier étage.', test: (e) => isRound(e, 'tower') && I(e).lostAt === 9 },
+  // V42 : Lac gelé
+  { id: 'lk-top', cat: 'lake', tier: 'silver', name: 'Sur l\'autre rive', desc: 'Traverser tout le Lac gelé.', test: (e) => isRound(e, 'lake') && I(e).top },
+  { id: 'lk-top-x', cat: 'lake', tier: 'legend', name: 'Patineur de l\'extrême', desc: 'Traverser le Lac gelé en risque Extrême.', test: (e) => isRound(e, 'lake') && I(e).top && I(e).level === 'extreme' },
+  { id: 'lk-last', cat: 'lake', tier: 'bronze', name: 'Si près du but', desc: 'Tomber à l\'eau au tout dernier pas.', test: (e) => isRound(e, 'lake') && I(e).lostAt === 10 },
+  { id: 'lk-200', cat: 'lake', tier: 'silver', name: 'Habitué de la banquise', desc: 'Jouer 200 parties de Lac gelé.', test: (e, w) => (g(w, 'lake').rounds || 0) >= 200, progress: (w) => [g(w, 'lake').rounds || 0, 200] },
   { id: 'tw-first', cat: 'tower', tier: 'bronze', name: 'Faux départ', desc: 'Exploser dès le premier étage 3 fois d\'affilée.', test: (e, w, c) => (c.twFirst || 0) >= 3 },
 
   /* ------------------------------ MINES ------------------------------ */
@@ -180,7 +185,8 @@ export const ACHIEVEMENTS = [
   { id: 'shop-10', cat: 'progress', tier: 'silver', name: 'Collectionneur', desc: 'Posséder 10 objets de la boutique.', test: (e, w) => Object.keys((w.p.shop && w.p.shop.owned) || {}).length >= 10, progress: (w) => [Object.keys((w.p.shop && w.p.shop.owned) || {}).length, 10] },
   { id: 'shop-1m', cat: 'progress', tier: 'gold', name: 'Flambeur', desc: 'Dépenser 1 000 000 de Brundles à la boutique.', test: (e, w) => (st(w).shopSpent || 0) >= 1e6, progress: (w) => [st(w).shopSpent || 0, 1e6] },
   { id: 'week-win', cat: 'progress', tier: 'gold', name: 'Champion de la semaine', desc: 'Finir premier du classement de la semaine.', test: (e, w) => (w.weekWins || 0) >= 1 },
-  { id: 'jackpot', cat: 'progress', tier: 'legend', name: 'Jackpot !', desc: 'Remporter le jackpot commun de la slot.', test: (e, w) => (st(w).jackpotTotal || 0) > 0 },
+  // V42 : le jackpot commun n'existe plus ; le succès se gagne avec un énorme spin (ceux qui avaient le jackpot le gardent)
+  { id: 'jackpot', cat: 'progress', tier: 'legend', name: 'Jackpot !', desc: 'Gagner au moins ×200 la mise totale en un spin à la Chibouk Slot.', test: (e, w) => (e.type === 'win' && e.game === 'slots' && e.bet > 0 && e.amount / e.bet >= 200) || (st(w).jackpotTotal || 0) > 0 },
   /* ------------------------------ JEUX GRATUITS (V9) ------------------------------ */
   { id: 'fl-perfect', cat: 'free', tier: 'silver', name: 'Porte-drapeau', desc: 'Faire un sans-faute au quiz drapeaux.', test: (e, w) => (st(w).flagsPerfect || 0) >= 1 },
   { id: 'fl-expert', cat: 'free', tier: 'gold', name: 'Vexillologue', desc: 'Faire un sans-faute au quiz drapeaux en mode expert.', test: (e, w) => (st(w).flagsExpertPerfect || 0) >= 1 },
@@ -234,6 +240,15 @@ export const ACHIEVEMENTS = [
   { id: 'tt-100k', cat: 'free', tier: 'gold', name: 'Cent mille', desc: 'Marquer 100 000 points en une partie de Tetris Challenge.', test: (e, w) => (st(w).tetrisBest1 || 0) >= 1e5, progress: (w) => [st(w).tetrisBest1 || 0, 1e5] },
   { id: 'tt-1000', cat: 'free', tier: 'gold', name: 'Maçon de la jungle', desc: 'Faire 1 000 lignes de Tetris au total.', test: (e, w) => (st(w).tetrisLines || 0) >= 1000, progress: (w) => [st(w).tetrisLines || 0, 1000] },
   { id: 'tt-lv15', cat: 'free', tier: 'legend', name: 'Réflexes de singe', desc: 'Atteindre le niveau 15 en Tetris Challenge.', test: (e, w) => (st(w).tetrisLv || 0) >= 15, progress: (w) => [st(w).tetrisLv || 0, 15] },
+  // V42 : Boule de neige
+  { id: 'sb-snowman', cat: 'free', tier: 'bronze', name: 'Premier bonhomme', desc: 'Faire un bonhomme de neige (8) à Boule de neige.', test: (e, w) => (st(w).snowballTop || 0) >= 3 },
+  { id: 'sb-penguin', cat: 'free', tier: 'bronze', name: 'Ça glisse !', desc: 'Faire apparaître un pingouin (128) à Boule de neige.', test: (e, w) => (st(w).snowballTop || 0) >= 7 },
+  { id: 'sb-yeti', cat: 'free', tier: 'silver', name: 'Le yéti existe', desc: 'Faire apparaître un yéti (512) à Boule de neige.', test: (e, w) => (st(w).snowballTop || 0) >= 9 },
+  { id: 'sb-1000', cat: 'free', tier: 'silver', name: 'Chasse-neige', desc: 'Faire 1 000 fusions au total à Boule de neige.', test: (e, w) => (st(w).snowballMerges || 0) >= 1000, progress: (w) => [st(w).snowballMerges || 0, 1000] },
+  { id: 'sb-aurora', cat: 'free', tier: 'gold', name: 'Lumières du Nord', desc: 'Faire apparaître une aurore boréale (2048) en mode Classique.', test: (e, w) => (st(w).snowballTop0 || 0) >= 11 },
+  { id: 'sb-50k', cat: 'free', tier: 'gold', name: 'Tempête de points', desc: 'Marquer 50 000 points en une partie de Boule de neige Classique.', test: (e, w) => (st(w).snowballBest0 || 0) >= 5e4, progress: (w) => [st(w).snowballBest0 || 0, 5e4] },
+  { id: 'sb-1m', cat: 'free', tier: 'gold', name: 'Montagne de neige', desc: 'Marquer 1 000 000 de points au total à Boule de neige.', test: (e, w) => (st(w).snowballScore || 0) >= 1e6, progress: (w) => [st(w).snowballScore || 0, 1e6] },
+  { id: 'sb-monkey', cat: 'free', tier: 'legend', name: 'Singe des neiges', desc: 'Faire apparaître le singe des neiges (8192) à Boule de neige.', test: (e, w) => (st(w).snowballTop || 0) >= 13 },
   { id: 'tt-pc', cat: 'free', tier: 'legend', name: 'Table rase', desc: 'Vider complètement le plateau de Tetris.', test: (e, w) => (st(w).tetrisPc || 0) >= 1 },
   { id: 'ty-1', cat: 'free', tier: 'bronze', name: 'Premiers mots', desc: 'Taper 25 mots justes en une partie de Frappe éclair.', test: (e) => e.type === 'free' && e.game === 'typing' && e.extra && e.extra.Words >= 25 },
   { id: 'ty-50', cat: 'free', tier: 'silver', name: 'Doigts de fée', desc: 'Taper 50 mots justes en une partie de Frappe éclair.', test: (e) => e.type === 'free' && e.game === 'typing' && e.extra && e.extra.Words >= 50 },

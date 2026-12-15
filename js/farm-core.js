@@ -45,7 +45,8 @@ export const rushCost = (ms, cost = 0, total = 0) => Math.max(10, Math.ceil(ms /
 export const SEED_BONUS = 0.05;
 export const seedGain = (life) => Math.floor(2 * Math.sqrt(Math.max(0, life) / 1e6)); // 1 M récoltées → 2 graines, 25 M → 10
 export const REPLANT_MIN = 2;
-export const seedMult = (f) => (1 + SEED_BONUS * (f.seeds || 0)) * prestigeMult(f) * (1 + TEMPLE_BONUS * wonderLv(f, 'temple')) * (1 + milestoneProd(f)) * (1 + Math.max(0, Math.min(1, (f && f.lp) || 0)));
+export const seedMult = (f) => (1 + SEED_BONUS * (f.seeds || 0)) * prestigeMult(f) * (1 + TEMPLE_BONUS * wonderLv(f, 'temple')) * (1 + milestoneProd(f)) * (1 + Math.max(0, Math.min(1, (f && f.lp) || 0)))
+  * (1 + Math.max(0, Math.min(0.5, (f && f.hr) || 0))); // V42 : héritage de la saison passée (rang de la ferme)
 // Prestige (V28) : après 2 M de bananes vendues, on peut remettre la ferme à zéro contre +100 % de production pour toujours.
 // Le palier double à chaque fois (2 M, 4 M, 8 M… de bananes vendues depuis le prestige précédent).
 export const PRESTIGE_BASE = 2e6, PRESTIGE_BONUS = 1;
@@ -286,7 +287,11 @@ export function demolish(f, i) {
 
 // Prestige : bâtiments, singes et bananes remis à zéro contre +100 % de production pour toujours.
 // Conservés : parcelles, bâtisseurs, graines d'or, vitesse de construction et statistiques.
+// V42 : saisons, le prestige maximum monte d'un cran chaque lundi (réglé par season.js via setPrestigeLimit)
+export const PRESTIGE_LIMIT = { cap: Infinity, next: '' };
+export function setPrestigeLimit(o) { PRESTIGE_LIMIT.cap = o && o.cap > 0 ? o.cap : Infinity; PRESTIGE_LIMIT.next = (o && o.next) || ''; }
 export function canPrestige(f) {
+  if ((f.pr || 0) >= PRESTIGE_LIMIT.cap) return `Prestige ${(f.pr || 0) + 1} pas encore ouvert cette saison${PRESTIGE_LIMIT.next ? ` : rendez-vous le lundi ${PRESTIGE_LIMIT.next}` : ' : patience, un palier s\'ouvre chaque lundi'}`;
   const need = prestigeNeed(f);
   if ((f.ss || 0) < need) return `Il faut avoir vendu ${fmtM(need)} de bananes depuis ${f.pr ? 'le dernier prestige' : 'le début'}`;
   if (f.q.length) return 'Attends la fin de tes chantiers';

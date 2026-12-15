@@ -1,10 +1,11 @@
 // Fenêtre « Rangs VIP » : tous les rangs, leurs avantages, ta progression et ta cagnotte de rakeback
 import { VIP, vipOf, vipProgress, rakePot, claimRake, pctFmt, xMult } from './progress.js';
+import { seasonWagered } from './season.js';
 import { fmt, money, modal, toast, coinRain, CUR } from './ui.js';
 import { sfx } from './sfx.js';
 
 export async function openVipModal(wallet) {
-  const tw = wallet.stats.totalWagered || 0;
+  const tw = seasonWagered(wallet.p); // V42 : rang de la saison en cours
   const v = vipOf(tw), p = vipProgress(tw);
   const pot = Math.floor(rakePot(wallet));
   const rows = VIP.map((r, i) => {

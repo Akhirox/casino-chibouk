@@ -1,12 +1,13 @@
 // Page admin (#/admin) : onglet « Joueurs » (soldes inexplicables, correction, suspension) et journal des mini-jeux.
 // Visible seulement par les comptes listés dans la collection Firestore « admins » (voir README).
+import { flows, SEASON_START_BALANCE } from './season.js';
 import { $, $$, fmt, esc, toast, modal, CUR } from './ui.js';
 import { TAGS, tagsOf, tagsHTML } from './tags.js';
 import { GIFT_KINDS, giftLabel } from './gifts.js';
 import { CONFIG } from './config.js';
 
 const NAMES = { quiz: 'Calcul mental', capitals: 'Capitales', flags: 'Drapeaux', movies: 'Quiz ciné', higher: 'Plus ou moins', motus: 'Mot du jour',
-  queens: 'Queens', tango: 'Tango', pinpoint: 'Pinpoint', sudoku: 'Sudoku', demineur: 'Démineur', snake: 'Snake', tetris: 'Tetris', memory: 'Memory', crossword: 'Mots croisés', breaker: 'Casse-briques', geo: 'Géographie', culture: 'Culture G', typing: 'Frappe éclair', _save: 'Sauvegarde locale', _admin: 'Action admin', _defi: 'Défi de la jungle' };
+  queens: 'Queens', tango: 'Tango', pinpoint: 'Pinpoint', sudoku: 'Sudoku', demineur: 'Démineur', snake: 'Snake', tetris: 'Tetris', snowball: 'Boule de neige', lake: 'Lac gelé', memory: 'Memory', crossword: 'Mots croisés', breaker: 'Casse-briques', geo: 'Géographie', culture: 'Culture G', typing: 'Frappe éclair', _save: 'Sauvegarde locale', _admin: 'Action admin', _defi: 'Défi de la jungle' };
 const LV = ['facile', 'moyen', 'difficile'];
 const LVK = { easy: 'facile', medium: 'moyen', hard: 'difficile', expert: 'expert' };
 const FLAG = { ok: ['OK', 'ok'], fast: ['Trop rapide', 'fast'], cheat: ['Triche', 'cheat'] };
@@ -37,11 +38,12 @@ export function mount(view, { wallet, backend, isAdmin }) {
   // Tout Brundle gagné passe par une statistique : gains des jeux (totalWon) et compteurs « …Total » (roue, quêtes,
   // succès, mini-jeux, ferme, rakeback, VIP, jackpot…), plus les transferts reçus. Fortune maximale explicable =
   // départ + tout ce qui est entré − tout ce qui a été misé. Au-dessus, le solde a été modifié à la main.
+  // V42 : depuis le dernier passage de saison (p.sb), le départ est le solde de début de saison
   function audit(p) {
-    const st = p.stats || {};
-    const inflow = (st.totalWon || 0) + Object.entries(st).reduce((a, [k, v]) => a + (/Total$/.test(k) && k !== 'penaltyTotal' && typeof v === 'number' ? v : 0), 0) + (st.transfersReceived || 0);
-    const outflow = Object.entries(st).reduce((a, [k, v]) => a + (/Spent$/.test(k) && typeof v === 'number' ? v : 0), 0) + (st.transfersSent || 0) + (st.penaltyTotal || 0);
-    const max = CONFIG.START_BALANCE + inflow - (st.totalWagered || 0);
+    const fl = flows(p.stats || {}), sb = p.sb && p.season ? p.sb : null;
+    const inflow = fl.inflow - (sb ? sb.in : 0);
+    const outflow = fl.outflow - (sb ? sb.out : 0);
+    const max = (sb ? SEASON_START_BALANCE : CONFIG.START_BALANCE) + inflow - (fl.wagered - (sb ? sb.wa : 0));
     const fortune = (p.balance || 0) + Math.max(0, p.vault || 0);
     const expected = max - outflow;
     const gap = fortune - max;
@@ -59,7 +61,7 @@ export function mount(view, { wallet, backend, isAdmin }) {
     body.innerHTML = `
       <div class="adm-kpis"><div><span>Joueurs</span><b>${rows.length}</b></div><div class="${nSus ? 'bad' : ''}"><span>Soldes inexplicables</span><b>${nSus}</b></div><div><span>Suspendus</span><b>${rows.filter((r) => r.p.banned).length}</b></div></div>
       <div class="adm-giftall"><button class="btn btn-gold btn-sm" data-giftall>Cadeau à tous les joueurs</button><small class="muted">Indemnisation, événement… Chaque joueur le reçoit à son prochain chargement (1 écriture par joueur).</small></div>
-      <p class="muted adm-help">« Max explicable » = 1 000 de départ + tout ce que le joueur a gagné (jeux, bonus, mini-jeux, ferme, transferts reçus) − tout ce qu'il a misé. Une fortune au-dessus ne peut venir que d'une modification à la main.</p>
+      <p class="muted adm-help">« Max explicable » = solde de départ de la saison (10 000, ou 1 000 avant les saisons) + tout ce que le joueur a gagné depuis (jeux, bonus, mini-jeux, ferme, transferts reçus) − tout ce qu'il a misé. Une fortune au-dessus ne peut venir que d'une modification à la main.</p>
       <div class="tbl-scroll"><table class="tbl adm-tbl"><thead><tr><th>Joueur</th><th class="r">Solde</th><th class="r">Coffre</th><th class="r">Misé</th><th class="r">Gagné aux jeux</th><th class="r">Max explicable</th><th class="r">Écart</th><th>Statut</th><th></th></tr></thead><tbody>
       ${rows.map(({ p, a }) => `<tr class="${p.banned ? 'banned' : a.sus ? 'cheat' : ''}"><td><b>${esc(p.pseudo)}</b>${tagsHTML(p)}${p.adminNote ? `<small class="adm-note">${esc(p.adminNote)}</small>` : ''}</td><td class="r">${fmt(p.balance || 0)}</td><td class="r">${fmt(p.vault || 0)}</td>
         <td class="r">${fmt((p.stats && p.stats.totalWagered) || 0)}</td><td class="r">${fmt((p.stats && p.stats.totalWon) || 0)}</td><td class="r">${fmt(Math.max(0, Math.round(a.max)))}</td>

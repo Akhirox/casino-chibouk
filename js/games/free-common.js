@@ -34,6 +34,17 @@ export function makeTimer(el, { limit = 0, onEnd } = {}) {
   };
 }
 
+// Bouton « Nouvelle grille » pendant une partie : le premier clic demande confirmation, le second abandonne
+export function bindNewGrid(btn, onGo) {
+  if (!btn) return;
+  const label = btn.textContent; let armed = 0;
+  btn.onclick = () => {
+    if (Date.now() - armed < 3000) { onGo(); return; }
+    armed = Date.now(); btn.textContent = 'Sûr ? Re-clique'; btn.classList.add('armed');
+    setTimeout(() => { if (btn.isConnected) { btn.textContent = label; btn.classList.remove('armed'); } }, 3000);
+  };
+}
+
 // Boutons de choix du niveau (réutilise le style des quiz)
 // game : clé du jeu, pour afficher à côté de chaque gain le montant avec les bonus du joueur (VIP, caisses, cadre)
 export function modesHTML(levels, cur, extra = (l) => '', game = '') {

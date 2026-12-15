@@ -32,6 +32,7 @@ import * as Pinpoint from './games/pinpoint.js';
 import * as Sudoku from './games/sudoku.js';
 import * as Snake from './games/snake.js';
 import * as Tetris from './games/tetris.js';
+import * as Snowball from './games/snowball.js';
 import * as Geo from './games/geo.js';
 import * as Culture from './games/culture.js';
 import * as Typing from './games/typing.js';
@@ -44,6 +45,7 @@ import * as Poker from './poker.js';
 import { initJP, onJP, jpState } from './jp.js';
 import * as Memory from './games/memory.js';
 import * as Crossword from './games/crossword.js';
+import * as Lake from './games/lake.js';
 import { scratchArtSVG, memoryArtSVG, crosswordArtSVG, jungleArtSVG, geoArtSVG, typingArtSVG, crapsArtSVG, cultureArtSVG } from './art.js';
 import * as FarmCore from './farm-core.js';
 import { queensArtSVG, tangoArtSVG, pinpointArtSVG, sudokuArtSVG, snakeArtSVG, demineurArtSVG, tetrisArtSVG } from './art.js';
@@ -53,7 +55,7 @@ import { initLoot } from './loot.js';
 import { createChat } from './chat.js';
 import { initQuests, today, questText, vipOf, vipIndex, vipProgress, VIP, rakePot, claimRake, initVip, pctFmt, freeMult, xMult, questMult, questReward } from './progress.js';
 import { initChallenges, challengeRoute, challengeMult, MIN_BET, PODIUM } from './challenges.js';
-import { createSocial, feedRich, feedText, groupFeed, groupRich, FEED_ICON, jackpotChance, chanceText } from './social.js';
+import { createSocial, feedRich, feedText, groupFeed, groupRich, FEED_ICON } from './social.js';
 import { openVipModal } from './vip.js';
 import { openVault } from './vault.js';
 import { syncWeeks } from './weekly.js';
@@ -77,8 +79,11 @@ import { tagsHTML } from './tags.js';
 import { receiveGifts } from './gifts.js';
 import { mountGoals } from './goals.js';
 import { onRecords, recordsOf, RECORD_CATS, trackCounters, recordCount } from './records.js';
+import * as Season from './season.js';
+import * as SeasonUI from './seasonui.js';
 
 const app = $('#app');
+let seasonInfo = null; // passage de saison fait à ce chargement (fenêtre de bienvenue)
 let backend = null;
 let wallet = null;
 let cleanupView = null;
@@ -120,6 +125,7 @@ const ROUTES = {
   wheel: { label: 'Roue du Singe', icon: 'wheel', mount: WheelGame.mount, group: 'casino' },
   limbo: { label: 'Limbo', icon: 'limbo', mount: Limbo.mount, group: 'casino' },
   scratch: { label: 'Jeux à gratter', icon: 'scratch', mount: Scratch.mount, group: 'casino' },
+  lake: { label: 'Lac gelé', icon: 'lake', mount: Lake.mount, group: 'casino', added: '2026-12-15' },
   quiz: { label: 'Calcul mental', icon: 'quiz', mount: Quiz.mount, group: 'free', sub: 'quiz' },
   capitals: { label: 'Capitales', icon: 'globe', mount: Capitals.mount, group: 'free', sub: 'quiz' },
   flags: { label: 'Drapeaux', icon: 'flag', mount: Flags.mount, group: 'free', sub: 'quiz' },
@@ -136,6 +142,7 @@ const ROUTES = {
   demineur: { label: 'Démineur', icon: 'demineur', mount: Demineur.mount, group: 'free', sub: 'puzzle' },
   snake: { label: 'Snake', icon: 'snake', mount: Snake.mount, group: 'free', sub: 'arcade' },
   tetris: { label: 'Tetris', icon: 'tetris', mount: Tetris.mount, group: 'free', sub: 'arcade' },
+  snowball: { label: 'Boule de neige', icon: 'snowball', mount: Snowball.mount, group: 'free', sub: 'arcade', added: '2026-12-15' },
   memory: { label: 'Memory', icon: 'memory', mount: Memory.mount, group: 'free', sub: 'puzzle' },
   crossword: { label: 'Mots croisés', icon: 'crossword', mount: Crossword.mount, group: 'free', sub: 'puzzle' },
   breaker: { label: 'Casse-briques', icon: 'breaker', mount: Breaker.mount, group: 'free', sub: 'arcade' },
@@ -154,7 +161,7 @@ const GROUPS = { casino: { label: 'Casino', icon: 'chip' }, free: { label: 'Mini
 const SUBS = { puzzle: 'Puzzle', quiz: 'Quiz', arcade: 'Adresse' };
 
 // Jeux qui affichent leur classement à côté (clé de stats -> nom affiché)
-const BOARD_GAMES = { slots: 'Chibouk Slot', jungle: 'Jungle Connect', craps: 'Craps', blackjack: 'Blackjack', roulette: 'Roulette', plinko: 'Plinkoko', crash: 'Crashibouk', tower: 'Tower', mines: 'Mines', dice: 'Dice', hilo: 'Hi-Lo', keno: 'Keno', wheel: 'Roue du Singe', limbo: 'Limbo', scratch: 'Jeux à gratter' };
+const BOARD_GAMES = { slots: 'Chibouk Slot', jungle: 'Jungle Connect', craps: 'Craps', blackjack: 'Blackjack', roulette: 'Roulette', plinko: 'Plinkoko', crash: 'Crashibouk', tower: 'Tower', mines: 'Mines', dice: 'Dice', hilo: 'Hi-Lo', keno: 'Keno', wheel: 'Roue du Singe', limbo: 'Limbo', scratch: 'Jeux à gratter', lake: 'Lac gelé' };
 
 // Menu : Accueil | Casino ▾ · Mini-jeux ▾ · Ferme | Boutique · Succès · Classements · Stats
 function navHTML() {
@@ -218,6 +225,8 @@ async function boot() {
       if (w.p.banned) { w.disabled = true; w.stop(); renderBanned(w.p); return; }
       wallet = w;
       if (migrateFair(w)) w.touch({ type: 'fairfix' }); // blocages des jeux à réponse écrite levés (V23)
+      // V42 : nouvelle saison → archive de la saison passée et remise à zéro (avant tout le reste)
+      seasonInfo = Season.enterSeason(w);
       // sauvegarde refusée par Firebase : compte suspendu ou corrigé par un admin → on recharge le profil
       w.onRejected = async () => {
         if (w.rejecting) return; w.rejecting = true;
@@ -377,6 +386,9 @@ function renderShell() {
     toast(`<span class="ach-toast t-${a.tier}">${icon('medal')}<span><small>Succès débloqué · ${TIERS[a.tier].name}</small><b>${esc(a.name)}</b><em>+${fmt(TIERS[a.tier].reward)} ${CUR}</em></span></span>`, 'ach', 5000);
     sfx.bonus();
     if (a.tier === 'mythic') { sfx.win(true); coinRain(120); } else if (a.tier === 'gold' || a.tier === 'legend') coinRain(40);
+    // succès du jour : récompense ×3
+    const dx = SeasonUI.onAchUnlocked(wallet, a, social && social.post);
+    if (dx) setTimeout(() => { toast(`<span class="ach-toast t-gold">${icon('medal')}<span><small>Succès du jour !</small><b>${esc(a.name)}</b><em>+${fmt(dx)} ${CUR} de bonus</em></span></span>`, 'ach', 6000); coinRain(40); }, 1200);
     setTimeout(runUnlocks, 300);
   });
   // Cosmétiques exclusifs (V38) : débloqués pour toujours dès que la condition est remplie (prestige, succès Mythiques, records…)
@@ -385,7 +397,9 @@ function renderShell() {
     if (!wallet) return;
     unlockAt = Date.now();
     const u = (wallet.p.ach && wallet.p.ach.u) || {}, my = ACHIEVEMENTS.filter((a) => a.tier === 'mythic');
-    const fresh = Shop.checkUnlocks(wallet, { mythic: my.filter((a) => u[a.id]).length, mythicAll: my.every((a) => u[a.id]), records: recordCount(), vipIndex: vipOf(wallet.stats.totalWagered).index, celesteIndex: vipIndex('celeste') });
+    const fresh = Shop.checkUnlocks(wallet, { mythic: my.filter((a) => u[a.id]).length, mythicAll: my.every((a) => u[a.id]), records: recordCount(), vipIndex: vipOf(wallet.stats.totalWagered).index, celesteIndex: vipIndex('celeste'),
+      // V42 : titres de la saison 1 (rang de la ferme, et tous ceux qui ont joué)
+      s1rank: wallet.p.heir && wallet.p.heir.s === 1 ? wallet.p.heir.rank || 0 : 0, s1: !!(wallet.p.seasons && wallet.p.seasons[1]) });
     fresh.forEach((it) => {
       toast(`<span class="ach-toast t-mythic">${icon('star')}<span><small>Objet exclusif débloqué</small><b>${esc(it.name)}</b><em>${esc(Shop.unlockText(it))} · à équiper dans la boutique</em></span></span>`, 'ach', 7000);
       if (social) social.post({ kind: 'cosm', name: it.name });
@@ -395,8 +409,8 @@ function renderShell() {
   wallet.on((e) => { if (e && e.type !== 'set' && Date.now() - unlockAt > 3000) runUnlocks(); });
   onRecords(() => setTimeout(runUnlocks, 200));
   setTimeout(runUnlocks, 2500);
-  setTimeout(() => { if (wallet) News.maybeShowNews(); }, 1200);
   Shop.applyCosmetics(wallet);
+  SeasonUI.applyTheme();
   historyOff = initHistory(wallet);
   logOff = initGameLog(wallet, backend);
   // une partie jouée (même en spins automatiques) compte comme de l'activité : le fil et les transferts restent à jour
@@ -411,6 +425,9 @@ function renderShell() {
     sfx.bonus();
   });
   social = createSocial(wallet, backend);
+  // V42 : la fève de la galette des rois (trouvée dans un mini-jeu)
+  const onFeve = (e) => { const amount = (e.detail && e.detail.amount) || 0; sfx.bonus(); sfx.win(true); coinRain(70); toast(`<span class="ach-toast t-gold">${icon('gift')}<span><small>Galette des rois</small><b>Tu as trouvé la fève !</b><em>+${fmt(amount)} ${CUR}</em></span></span>`, 'ach', 7000); if (social) social.post({ kind: 'feve', amount }); };
+  window.removeEventListener('chibouk:feve', window.__chiboukFeve || (() => {})); window.__chiboukFeve = onFeve; window.addEventListener('chibouk:feve', onFeve);
   loot = initLoot(wallet);
   setRewardWallet(wallet);
   setTimeout(() => wallet && receiveGifts(wallet, backend), 1500); // cadeaux de l'admin (indemnisations…)
@@ -427,7 +444,22 @@ function renderShell() {
   syncWeeks(backend, wallet);
   weeksTimer = setInterval(() => { if (wallet && !isIdle()) { syncWeeks(backend, wallet); getPlayers(backend, wallet).catch(() => {}); } }, 15 * 60000); // sans lecture tant que la semaine n'a pas changé
   // records (tags et bonus de +5 %) : liste des joueurs relue au démarrage (cache de 10 min), puis toutes les 15 min
-  setTimeout(() => wallet && getPlayers(backend, wallet).catch(() => {}), 6000);
+  // V42 : rang de la ferme à la saison passée (héritage et titres), calculé avec la même liste
+  const heirCheck = (rows) => {
+    if (!wallet || !Season.updateHeir(wallet, rows)) return rows;
+    const hr = wallet.p.heir;
+    runUnlocks();
+    if (hr && hr.rank >= 1 && hr.rank <= 3 && social && !(wallet.p.stats && wallet.p.stats['s1post' + hr.rank])) {
+      wallet.p.stats['s1post' + hr.rank] = 1;
+      social.post({ kind: 's1farm', rank: hr.rank, s: hr.s });
+    }
+    return rows;
+  };
+  if (seasonInfo) {
+    const info = seasonInfo; seasonInfo = null;
+    getPlayers(backend, wallet).then(heirCheck).catch(() => null).then((rows) => { if (wallet) SeasonUI.showWelcome(wallet, info, rows).then(() => wallet && News.maybeShowNews()); });
+  } else setTimeout(() => { if (wallet) News.maybeShowNews(); }, 1200);
+  setTimeout(() => wallet && getPlayers(backend, wallet).then(heirCheck).catch(() => {}), 6000);
   let myRecs = null;
   offCounters && offCounters(); offCounters = trackCounters(wallet); // séries et compteurs : date à laquelle le record est atteint
   // Jetons Poker : solde en direct dans l'en-tête, gains des mini-jeux
@@ -672,8 +704,8 @@ function questsHTML() {
     <p class="muted q-bonus">${d.bonus ? 'Bonus de la journée récupéré !' : `Les 3 terminées : ${r(CONFIG.QUEST_BONUS)} ${CUR} de bonus`}</p>`;
 }
 function vipHTML() {
-  const v = vipOf(wallet.stats.totalWagered);
-  const pct = vipProgress(wallet.stats.totalWagered);
+  const v = vipOf(Season.seasonWagered(wallet.p)); // V42 : rang de la saison en cours
+  const pct = vipProgress(Season.seasonWagered(wallet.p));
   const pot = rakePot(wallet);
   return `<div class="dash-head">${icon('star')}<b>Rang VIP</b><button type="button" class="btn btn-ghost btn-sm" data-vip>Tous les rangs</button></div>
     <div class="vip-now"><button type="button" class="vip-badge big vip-${v.id}" style="--vc:${v.color}" data-vip>${v.name}</button><small>${v.rb ? `Gains gratuits <b class="gold">${xMult(v.mult)}</b> (roue du jour, quêtes, quiz, mot du jour…) · rakeback ${pctFmt(v.rb)} sur chaque mise` : 'Pas encore d\'avantage : mise 10 000 au total pour devenir Tamarin (gains gratuits ×1,2)'}</small></div>
@@ -828,10 +860,11 @@ function card(key, title, desc, tag, art) {
 function mountLobby(view, { wallet: w }) {
   const s = w.stats;
   const casinoCards = [
-    card('slots', 'Chibouk Slot', 'Machine à sous 5×3, 99 lignes, WILD ×2. 3 SCATTER = tours gratuits ×2. Jackpot commun !', 'RTP ≈ 100 %',
+    card('lake', 'Lac gelé', 'Nouveau ! Traverse le lac en 10 pas : la glace s\'amincit à chaque pas. Encaisse avant le plouf, jusqu\'à ×4 898 !', 'RTP 99 %', Lake.lakeArtSVG()),
+    card('slots', 'Chibouk Slot', 'Machine à sous 5×3, 99 lignes, WILD ×2. 3 SCATTER = tours gratuits ×2.', 'RTP ≈ 100 %',
       `<div class="mini-reels">${['S', 'F', 'S'].map((x) => `<div>${symbolSVG(x)}</div>`).join('')}</div>`),
-    card('jungle', 'Jungle Connect', 'Nouveau ! Grille 7×7 : 5 symboles reliés = gain, cascades à l\'infini, multiplicateurs jusqu\'à ×256 et tours gratuits du Masque Tribal.', 'RTP 99,5 %', jungleArtSVG()),
-    card('craps', 'Craps', 'Nouveau ! La table de dés : Pass Line et Don\'t Pass avec cote réelle, Field, mises Place, Any 7…', 'RTP 98,6 à 100 %', crapsArtSVG()),
+    card('jungle', 'Jungle Connect', 'Grille 7×7 : 5 symboles reliés = gain, cascades à l\'infini, multiplicateurs jusqu\'à ×256 et tours gratuits du Masque Tribal.', 'RTP 99,5 %', jungleArtSVG()),
+    card('craps', 'Craps', 'La table de dés : Pass Line et Don\'t Pass avec cote réelle, Field, mises Place, Any 7…', 'RTP 98,6 à 100 %', crapsArtSVG()),
     card('blackjack', 'Blackjack du Singe', 'Blackjack 6 jeux, paie 3:2, mises annexes Perfect Pairs et 21+3, cartes en 3D.', 'RTP ≈ 99,5 %',
       `<div class="mini-cards"><div class="mc mc1">A<span>♠</span></div><div class="mc mc2 red">K<span>♥</span></div></div>`),
     card('roulette', 'Roulette Banane', 'Roulette européenne à un zéro, roue et bille animées.', 'RTP 97,3 %', `<div class="mini-wheel"></div>`),
@@ -855,12 +888,19 @@ function mountLobby(view, { wallet: w }) {
       </div>
       ${hangingMonkeySVG()}
     </section>
+    <section class="season-box" id="season-box"></section>
     <section class="dash">
       <div class="dash-card ch" id="dash-ch"></div>
       <div class="dash-card" id="dash-quests"></div>
       <div class="dash-card" id="dash-vip"></div>
     </section>
     <a class="fm-lobby" href="#/farm" id="fm-lobby"></a>
+    ${(() => { const nw = SeasonUI.newGamesHTML(ROUTES, w, (k) => (LOBBY_ART[k] ? LOBBY_ART[k]() : '')); return nw ? `<section class="lobby-sec" data-sec="new">
+    <h2 class="lobby-cat new-cat"><button type="button" class="lc-toggle" aria-expanded="true">${icon('star')}Nouveau cette saison<small class="lc-count">les derniers jeux arrivés dans la jungle</small><span class="lc-chev">${icon('arrow')}</span></button></h2>
+    <div class="lc-body nw-box">${nw}</div></section>` : ''; })()}
+    <section class="lobby-sec" data-sec="journal">
+    <h2 class="lobby-cat jr-cat"><button type="button" class="lc-toggle" aria-expanded="true">${icon('scroll')}Journal de la jungle<small class="lc-count">qui joue aujourd'hui, les fermes et les fortunes de la saison</small><span class="lc-chev">${icon('arrow')}</span></button></h2>
+    <div class="lc-body"><div class="jr-box" id="lobby-journal"><p class="muted">Chargement…</p></div></div></section>
     <section class="lobby-sec" data-sec="feed">
     <h2 class="lobby-cat feed-cat"><button type="button" class="lc-toggle" aria-expanded="true">${icon('bolt')}En direct de la jungle<small class="lc-count">exploits de tout le monde et chat</small><span class="lc-chev">${icon('arrow')}</span></button></h2>
     <div class="lc-body"><div class="feed-box fp" id="feed-box"></div></div></section>
@@ -888,13 +928,14 @@ function mountLobby(view, { wallet: w }) {
       ${card('capitals', 'Quiz capitales', `${CONFIG.QUIZ_QUESTIONS} questions dans les deux sens, mode facile ou expert (gains doublés).`, 'Gratuit', capitalsArtSVG())}
       ${card('flags', 'Quiz drapeaux', `${CONFIG.QUIZ_QUESTIONS} drapeaux à reconnaître parmi ${Flags.FLAGS.length} pays, mode facile ou expert.`, 'Gratuit', flagsArtSVG())}
       ${card('movies', 'Quiz ciné', `${CONFIG.QUIZ_QUESTIONS} questions sur 800 films cultes : réalisateurs, acteurs, années. +${CONFIG.QUIZ_PER_CORRECT} ${CUR} par bonne réponse.`, 'Gratuit', moviesArtSVG())}
-      ${card('culture', 'Culture G', `Nouveau ! ${CONFIG.QUIZ_QUESTIONS} questions de culture générale à écrire, parmi ${Culture.CULTURE_COUNT.toLocaleString('fr-FR')} questions sur 26 thèmes. Petites fautes tolérées.`, '+40 / bonne réponse', cultureArtSVG())}
-      ${card('geo', 'Quiz géographie', `Nouveau ! ${CONFIG.QUIZ_QUESTIONS} pays à trouver en cliquant sur la carte du monde (${Geo.GEO_COUNT} pays), carte zoomable.`, '+15 à +40 / pays', geoArtSVG())}
+      ${card('culture', 'Culture G', `${CONFIG.QUIZ_QUESTIONS} questions de culture générale à écrire, parmi ${Culture.CULTURE_COUNT.toLocaleString('fr-FR')} questions sur 26 thèmes. Petites fautes tolérées.`, '+40 / bonne réponse', cultureArtSVG())}
+      ${card('geo', 'Quiz géographie', `${CONFIG.QUIZ_QUESTIONS} pays à trouver en cliquant sur la carte du monde (${Geo.GEO_COUNT} pays), carte zoomable.`, '+15 à +40 / pays', geoArtSVG())}
       ${card('higher', 'Plus ou moins', 'Quel film a coûté le plus cher ? Enchaîne jusqu\'à 15 bonnes réponses.', 'Gratuit', higherArtSVG())}
     </section>
     <h3 class="sub-cat">Adresse<small>réflexes et précision</small></h3>
     <section class="games-grid free-grid">
-      ${card('tetris', 'Tetris', 'Nouveau ! Empile les blocs de la jungle : mode Infini tranquille ou Challenge qui accélère sans cesse.', `+${Tetris.TT_LINES[1]} ${CUR} par ligne · Tetris +${Tetris.TT_LINES[4]}`, tetrisArtSVG())}
+      ${card('snowball', 'Boule de neige', 'Nouveau ! Pousse la neige, fusionne les tuiles identiques et fais grossir un flocon jusqu\'au yéti… et au-delà. Mode Classique ou Blizzard.', `paliers jusqu'à +${Snowball.SB_AURORA} ${CUR} et plus`, Snowball.snowballArtSVG())}
+      ${card('tetris', 'Tetris', 'Empile les blocs de la jungle : mode Infini tranquille ou Challenge qui accélère sans cesse.', `+${Tetris.TT_LINES[1]} ${CUR} par ligne · Tetris +${Tetris.TT_LINES[4]}`, tetrisArtSVG())}
       ${card('typing', 'Frappe éclair', '60 secondes pour taper un maximum de mots. Combien de mots par minute ?', `+2 à +5 ${CUR} par mot`, typingArtSVG())}
       ${card('snake', 'Snake', 'Le serpent de la jungle a faim : mange un max de bananes sans te mordre la queue.', `+1 à +4 ${CUR} par banane`, snakeArtSVG())}
       ${card('breaker', 'Casse-briques', `Casse toutes les briques d'un niveau : +${CONFIG.BREAKER_REWARD} ${CUR}. Gratuit, sans mise.`, 'Gratuit',
@@ -916,6 +957,11 @@ function mountLobby(view, { wallet: w }) {
       <a class="btn btn-ghost" href="#/stats">Mes stats ${icon('arrow')}</a>
     </section>`;
   renderLobbyDaily($('#lobby-daily', view));
+  // V42 : bandeau de la saison (événements, calendrier de l'hiver, succès du jour) et journal de la jungle
+  const seasonRender = SeasonUI.bindSeasonBox($('#season-box', view), w, () => dash());
+  const journal = () => getPlayers(backend, w).then((rows) => { const el = $('#lobby-journal', view); if (el) el.innerHTML = SeasonUI.journalHTML(rows, w); }).catch(() => {});
+  journal();
+  const journalIv = setInterval(() => { if (!isIdle()) journal(); }, 5 * 60000);
   // catégories repliables (état mémorisé)
   let closed = {};
   try { closed = JSON.parse(localStorage.getItem('chibouk_lobby_closed') || '{}'); } catch {}
@@ -940,7 +986,7 @@ function mountLobby(view, { wallet: w }) {
   let t = null;
   const off = w.on(() => {
     const hb = $('.hero-bal', view); if (hb) hb.innerHTML = `Ton solde : ${money(w.balance)}${w.vault ? `<small class="hero-vault">${icon('vault')} ${fmt(w.vault)} au coffre</small>` : ''}`;
-    if (!t) t = setTimeout(() => { t = null; dash(); }, 400);
+    if (!t) t = setTimeout(() => { t = null; dash(); if (seasonRender) seasonRender(); }, 400);
   });
   const farmBox = $('#fm-lobby', view);
   const farmCard = () => {
@@ -956,7 +1002,11 @@ function mountLobby(view, { wallet: w }) {
   };
   farmCard();
   const farmIv = setInterval(farmCard, 5000);
-  return () => { off(); offSocial(); offCh(); clearInterval(chClock); clearTimeout(t); clearInterval(farmIv); };
+  return () => { off(); offSocial(); offCh(); clearInterval(chClock); clearTimeout(t); clearInterval(farmIv); clearInterval(journalIv); };
 }
+// Illustrations des jeux (encart « Nouveau cette saison »)
+const LOBBY_ART = {
+  lake: () => Lake.lakeArtSVG(), snowball: () => Snowball.snowballArtSVG(), tetris: () => tetrisArtSVG(), jungle: () => jungleArtSVG(), craps: () => crapsArtSVG(), culture: () => cultureArtSVG(), geo: () => geoArtSVG(), typing: () => typingArtSVG(),
+};
 
 boot();

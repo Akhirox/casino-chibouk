@@ -1,5 +1,6 @@
 // Affichage des récompenses avec bonus : « +100 → +340 », et au survol, le détail des bonus qui s'appliquent.
 import { vipOf, permBonus, wheelPerm } from './progress.js';
+import { seasonWagered } from './season.js';
 import { boostMult, chalBoost, lootPerm } from './loot.js';
 import { cosBonus } from './bonus.js';
 import { recordBonus, recordCount } from './records.js';
@@ -14,7 +15,7 @@ const pf = (x) => '+' + (Math.round(x * 1000) / 10).toLocaleString('fr-FR') + ' 
 // Gains des mini-jeux : base × VIP × (1 + bonus permanent) × (boost des caisses + cadre)
 export function freeInfo(game = '') {
   if (!W) return { mult: 1, parts: [] };
-  const p = W.p, vip = vipOf(W.stats.totalWagered), perm = permBonus(p), boost = boostMult(p, game), cb = cosBonus(p, 'free');
+  const p = W.p, vip = vipOf(seasonWagered(W.p)), perm = permBonus(p), boost = boostMult(p, game), cb = cosBonus(p, 'free');
   const fm = vip.mult * (1 + perm);
   const parts = [];
   if (vip.mult > 1) parts.push([`Rang VIP ${vip.name}`, xf(vip.mult)]);
@@ -28,7 +29,7 @@ export function freeInfo(game = '') {
 // Quêtes du jour : VIP × bonus permanent × titre équipé
 export function questInfo() {
   if (!W) return { mult: 1, parts: [] };
-  const p = W.p, vip = vipOf(W.stats.totalWagered), perm = permBonus(p), cb = cosBonus(p, 'daily');
+  const p = W.p, vip = vipOf(seasonWagered(W.p)), perm = permBonus(p), cb = cosBonus(p, 'daily');
   const parts = [];
   if (vip.mult > 1) parts.push([`Rang VIP ${vip.name}`, xf(vip.mult)]);
   if (perm > 0) parts.push(['Bonus permanent des caisses', pf(perm)]);
@@ -50,7 +51,7 @@ export function challengeInfo(chMult) {
 // Roue du jour : VIP × bonus permanent × (titre + coffres royaux)
 export function wheelInfo() {
   if (!W) return { mult: 1, parts: [] };
-  const p = W.p, vip = vipOf(W.stats.totalWagered), perm = permBonus(p), cb = cosBonus(p, 'daily'), wp = wheelPerm(p);
+  const p = W.p, vip = vipOf(seasonWagered(W.p)), perm = permBonus(p), cb = cosBonus(p, 'daily'), wp = wheelPerm(p);
   const parts = [];
   if (vip.mult > 1) parts.push([`Rang VIP ${vip.name}`, xf(vip.mult)]);
   if (perm > 0) parts.push(['Bonus permanent des caisses', pf(perm)]);

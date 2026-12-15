@@ -4,7 +4,7 @@ import { $, $$, fmt, modal, coinRain, CUR } from '../ui.js';
 import { monkeySVG } from '../art.js';
 import { sfx } from '../sfx.js';
 import { createGuard, judge, punish, tooFast, refusedHTML, lockBannerHTML, lockedUntil } from '../fairplay.js';
-import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong } from './free-common.js';
+import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong, bindNewGrid } from './free-common.js';
 import { submitRecord, recordEndHTML, fmtCs } from '../records.js';
 
 export const SUDOKU_INFO = [
@@ -52,11 +52,13 @@ export function mount(view, { wallet }) {
     notes = Array.from({ length: 81 }, () => new Set());
     sel = g.findIndex((v) => !v); noteMode = false; history = []; state = 'play';
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">0:00,00</span><span class="fg-info">${SUDOKU_INFO[lv].name}</span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-rules">Aide</button></span></div>
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-rules">Aide</button></span></div>
       <div class="sd-layout"><div class="sd-board" id="sd-board">${[...Array(81).keys()].map((i) => `<div class="sd-cell ${pz.puzzle[i] ? 'given' : ''} ${i % 9 === 2 || i % 9 === 5 ? 'br' : ''} ${Math.floor(i / 9) === 2 || Math.floor(i / 9) === 5 ? 'bb' : ''}" data-i="${i}"></div>`).join('')}</div>
       <div class="sd-pad"><div class="sd-nums">${[1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => `<button type="button" data-d="${d}"><b>${d}</b><small></small></button>`).join('')}</div>
         <div class="sd-acts"><button type="button" class="btn btn-ghost" id="sd-note" title="Touche N">✎ Notes</button><button type="button" class="btn btn-ghost" id="sd-erase">Effacer</button></div></div></div>`;
     timer && timer.destroy();
+    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
     timer = makeTimer($('#fg-time', stage)); timer.start();
     guard && guard.destroy();
     guard = createGuard(stage);

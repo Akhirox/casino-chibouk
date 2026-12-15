@@ -5,7 +5,7 @@ import { $, $$, money, fmt, toast, modal, coinRain, CUR } from '../ui.js';
 import { monkeySVG } from '../art.js';
 import { sfx } from '../sfx.js';
 import { createGuard, judge, punish, tooFast, refusedHTML, lockBannerHTML, lockedUntil } from '../fairplay.js';
-import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong } from './free-common.js';
+import { makeTimer, modesHTML, bindModes, savedLevel, saveLevel, endCardHTML, speedBonus, fmtTimeLong, bindNewGrid } from './free-common.js';
 import { submitRecord, recordEndHTML, fmtCs } from '../records.js';
 
 export const QUEENS_LEVELS = [
@@ -54,12 +54,14 @@ export function mount(view, { wallet }) {
     state = 'play';
     const n = L.n, R = puzzle.regions;
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">0:00,00</span><span class="fg-info" id="fg-info">0 / ${n} reines</span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
       <div class="qn-board" id="qn-board" style="--n:${n}">${R.map((row, r) => row.map((g, c) => {
         const b = [r === 0 || R[r - 1][c] !== g ? 't' : '', c === n - 1 || R[r][c + 1] !== g ? 'r' : '', r === n - 1 || R[r + 1][c] !== g ? 'b' : '', c === 0 || R[r][c - 1] !== g ? 'l' : ''].filter(Boolean).map((x) => 'w' + x).join(' ');
         return `<div class="qn-cell ${b}" data-r="${r}" data-c="${c}" style="--rc:${COLORS[g % COLORS.length]}"></div>`;
       }).join('')).join('')}</div>`;
     timer && timer.destroy();
+    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
     timer = makeTimer($('#fg-time', stage));
     guard && guard.destroy(); guard = createGuard(stage);
     timer.start();

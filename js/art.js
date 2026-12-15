@@ -177,6 +177,12 @@ const ICONS = {
   snake: `<path d="M4 18.5c3 0 3-4 6-4s3 4 6 4 3.5-2.5 3.5-5-2-4.5-5-4.5H9.5A2.5 2.5 0 0 1 9.5 4H18" ${D} stroke-width="2.2"/><circle cx="18.5" cy="4" r="1.2" fill="currentColor"/>`,
   demineur: `<rect x="3.5" y="3.5" width="17" height="17" rx="2.5" ${D}/><circle cx="12" cy="13" r="4" fill="currentColor"/><path d="M12 6.5V8.5M15.5 9.5l1.2-1.2M8.5 9.5 7.3 8.3" stroke-width="1.6"/>`,
   film: `<rect x="3.5" y="9" width="17" height="11.5" rx="2" ${D}/><path d="m3.8 9 15.4-4.2-.9-3.3L3 5.7z" ${D}/><path d="m7.6 4.7 2 3M12.4 3.4l2 3" stroke-width="1.5"/><path d="M3.5 13h17" stroke-width="1.3"/>`,
+  // V42 : saison d'hiver
+  snowball: `<circle cx="12" cy="13.5" r="7.5" ${D}/><path d="M7.5 16.5a5.5 5.5 0 0 0 8 2" stroke-width="1.4"/><path d="M12 2.5v4M10.2 3.5 12 4.8l1.8-1.3M10 4.5h4" stroke-width="1.3"/>`,
+  lake: `<path d="M3 15.5c3-2 6-2 9 0s6 2 9 0" /><path d="M3 19.5c3-2 6-2 9 0s6 2 9 0" stroke-width="1.4"/><path d="M12 3v8M8.6 5l6.8 4M8.6 9l6.8-4" stroke-width="1.5"/>`,
+  snow: `<path d="M12 2.5v19M3.8 7.2l16.4 9.6M3.8 16.8l16.4-9.6" /><path d="M9.5 4.2 12 6.5l2.5-2.3M9.5 19.8 12 17.5l2.5 2.3M4.3 10.4l3.2-.9-.8-3.3M19.7 13.6l-3.2.9.8 3.3M4.3 13.6l3.2.9-.8 3.3M19.7 10.4l-3.2-.9.8-3.3" stroke-width="1.4"/>`,
+  calendar: `<rect x="3.5" y="5" width="17" height="15.5" rx="2.5" ${D}/><path d="M3.5 10h17M8 3v4M16 3v4" /><path d="M8 14h2M14 14h2M8 17h2" stroke-width="2"/>`,
+  pantheon: `<path d="M3 9.5 12 4l9 5.5z" ${D}/><path d="M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20.5h18" />`,
 };
 export function icon(name, cls = '') {
   return `<svg class="ic ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;

@@ -10,6 +10,7 @@ import { freeMult } from './progress.js';
 import { isIdle } from './activity.js';
 import { chalBoost, lootPerm } from './loot.js';
 import { recordBonus, recordCount } from './records.js';
+import { eventChalBonus } from './season.js';
 
 export const SLOT_MS = 12 * 60000;
 export const PODIUM = [1, 0.6, 0.35]; // part du prix pour la 1re, 2e et 3e place
@@ -52,6 +53,8 @@ const CASINO = [
   { id: 'dice50', tier: 0, game: 'dice', text: 'Gagne ×50 ou plus au Dice', ev: multWin('dice', 50) },
   { id: 'dice200', tier: 2, game: 'dice', text: 'Gagne ×200 ou plus au Dice', ev: multWin('dice', 200) },
   { id: 'mines20', tier: 1, game: 'mines', text: 'Encaisse ×20 ou plus aux Mines', ev: multWin('mines', 20) },
+  { id: 'lake20', tier: 1, game: 'lake', text: 'Encaisse ×20 ou plus au Lac gelé', ev: multWin('lake', 20) },
+  { id: 'lake100', tier: 2, game: 'lake', text: 'Encaisse ×100 ou plus au Lac gelé', ev: multWin('lake', 100) },
   { id: 'tower20', tier: 1, game: 'tower', text: 'Encaisse ×20 ou plus à la Tower', ev: multWin('tower', 20) },
   { id: 'hilo20', tier: 1, game: 'hilo', text: 'Encaisse ×20 ou plus au Hi-Lo', ev: multWin('hilo', 20) },
   { id: 'keno50', tier: 2, game: 'keno', text: 'Gagne ×50 ou plus au Keno', ev: multWin('keno', 50) },
@@ -68,6 +71,9 @@ const MINI = [
   { id: 'tangoMed2', tier: 1, game: 'tango', n: 2, text: 'Résous 2 grilles de Tango moyennes ou difficiles', ev: free('tango', (x) => x.Won1 || x.Won2) },
   { id: 'tangoHard2', tier: 2, game: 'tango', n: 2, text: 'Résous 2 grilles de Tango difficiles', ev: free('tango', (x) => x.Won2) },
   { id: 'memoryMed', tier: 0, game: 'memory', text: 'Gagne une partie de Memory moyenne ou difficile', ev: free('memory', (x) => x.Won1 || x.Won2) },
+  { id: 'snowYeti', tier: 0, game: 'snowball', text: 'Fais apparaître un yéti (512) en une partie de Boule de neige', ev: free('snowball', (x) => x.Reach9) },
+  { id: 'snow300', tier: 1, game: 'snowball', n: 2, text: 'Fais au moins 300 fusions dans 2 parties de Boule de neige', ev: free('snowball', (x) => x.Merges >= 300) },
+  { id: 'snowAurora', tier: 2, game: 'snowball', text: 'Fais apparaître une aurore boréale (2048) à Boule de neige', ev: free('snowball', (x) => x.Reach11) },
   { id: 'tetris2', tier: 0, game: 'tetris', text: 'Fais 2 Tetris (4 lignes d\'un coup) en une partie de Tetris', ev: free('tetris', (x) => x.Tetris >= 2) },
   { id: 'tetris60', tier: 1, game: 'tetris', text: 'Fais 60 lignes en une partie de Tetris', ev: free('tetris', (x) => x.Lines >= 60) },
   { id: 'tetrisCh80', tier: 2, game: 'tetris', text: 'Fais 80 lignes en une partie de Tetris Challenge (niveau 9)', ev: free('tetris', (x) => (x.Lines1 || 0) >= 80) },
@@ -138,7 +144,7 @@ export function initChallenges(wallet, backend, social, { onWin, onLost, onNew }
   const current = () => challengeFor(st.slot);
   const notify = () => subs.forEach((cb) => { try { cb(view()); } catch (e) { console.error(e); } });
   // bonus VIP réduit × bonus permanent « défis » des coffres royaux × boosts « défis » des caisses (empilés)
-  const multNow = () => challengeMult(wallet) * (1 + lootPerm(wallet.p, 'chalp')) * chalBoost(wallet.p) * (1 + recordBonus());
+  const multNow = () => challengeMult(wallet) * (1 + lootPerm(wallet.p, 'chalp')) * chalBoost(wallet.p) * (1 + recordBonus()) * (1 + eventChalBonus()); // V42 : dernière semaine de la saison
   const prizeAt = (c, place) => Math.round(c.prize * PODIUM[place - 1] * multNow());
   const nextPlace = () => { for (let k = 1; k <= 3; k++) if (!st.podium.some((x) => x.place === k)) return k; return 0; };
   const view = () => {

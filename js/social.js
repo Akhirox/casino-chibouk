@@ -1,7 +1,6 @@
-// Fil d'activité « En direct de la jungle », chat et jackpot commun de la slot.
+// Fil d'activité « En direct de la jungle » et chat. (Le jackpot commun de la slot a été retiré en V42.)
 // V37 : fil et chat en temps réel (écoute Firestore) tant que le joueur est là : 1 lecture par nouveau message,
-// débranchés quand il est inactif. Le jackpot est relu toutes les 2 min (1 lecture) et les contributions partent
-// toutes les 5 min.
+// débranchés quand il est inactif.
 import { CONFIG } from './config.js';
 import { isIdle, onWake } from './activity.js';
 import { randInt } from './games/slots-math.js';
@@ -12,7 +11,7 @@ import { esc, fmt, money, toast, modal, coinRain } from './ui.js';
 import { goldMonkeySVG } from './art.js';
 import { sfx } from './sfx.js';
 
-const GAME_NAMES = { slots: 'la Chibouk Slot', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue du Singe', limbo: 'au Limbo', scratch: 'aux jeux à gratter' };
+const GAME_NAMES = { slots: 'la Chibouk Slot', jungle: 'à la Jungle Connect', craps: 'au Craps', blackjack: 'au blackjack', roulette: 'à la roulette', plinko: 'au Plinkoko', crash: 'au Crashibouk', tower: 'à la Tower', mines: 'aux Mines', dice: 'au Dice', hilo: 'au Hi-Lo', keno: 'au Keno', wheel: 'à la Roue du Singe', limbo: 'au Limbo', scratch: 'aux jeux à gratter', lake: 'au Lac gelé' };
 const WONDER_NAMES = { temple: 'Temple du Singe d\'or', port: 'Grand Port', obs: 'Observatoire', arbre: 'Arbre-Monde', grenier: 'Grenier céleste', comptoir: 'Comptoir des Singes', bourse: 'Bourse aux bananes', coeur: 'Cœur de l\'Arbre-Monde' };
 const AT = (g) => (g === 'slots' ? 'à la Chibouk Slot' : GAME_NAMES[g] || '');
 const mx = (m) => '×' + m.toLocaleString('fr-FR', { maximumFractionDigits: 1 });
@@ -21,7 +20,7 @@ const QUIZ_LABEL = { quiz: 'au calcul mental', capitals: 'au quiz capitales', mo
 const QUIZ_ROUTE = { quiz: 'quiz', capitals: 'capitals', movies: 'movies', flags: 'flags', higher: 'higher', geo: 'geo', culture: 'culture' };
 // Jeux de réflexion : exploits publiés avec un texte (« a résolu un » + lien vers le jeu + « difficile en 5 min »)
 const BIG_MIN = { plinko: 100 };
-export const FEAT_GAMES = { queens: 'Queens', tango: 'Tango', pinpoint: 'Pinpoint', sudoku: 'Sudoku', demineur: 'Démineur', snake: 'Snake', tetris: 'Tetris', memory: 'Memory', crossword: 'mots croisés', typing: 'Frappe éclair' };
+export const FEAT_GAMES = { queens: 'Queens', tango: 'Tango', pinpoint: 'Pinpoint', sudoku: 'Sudoku', demineur: 'Démineur', snake: 'Snake', tetris: 'Tetris', snowball: 'Boule de neige', memory: 'Memory', crossword: 'mots croisés', typing: 'Frappe éclair' };
 // Qui est le sujet du message (pour la semaine : le vainqueur, pas celui qui a publié)
 export const feedWho = (e) => (e.kind === 'week' && e.winner ? e.winner : e.pseudo);
 // Texte d'un message du fil (le pseudo est ajouté à l'affichage)
@@ -49,11 +48,15 @@ export function feedText(e) {
     case 'cosm': return `a débloqué l'objet exclusif « ${e.name} »`;
     case 'expedition': return `a trouvé « ${e.name} » en expédition (${e.place || 'ferme'})`;
     case 'wonder': { const w = e.my ? 'le bâtiment mythique' : 'la merveille'; return (e.done ?? e.level >= 5) ? `a achevé ${w} « ${e.name} » !` : `a construit ${w} « ${e.name} »`; }
+    // V42 : saisons
+    case 's1farm': return `finit ${e.rank === 1 ? '1er' : e.rank + 'e'} du classement des fermes de la saison ${e.s || 1} !`;
+    case 'dach': return `a réussi le succès du jour « ${e.name} » (+${fmt(e.amount || 0)} Brundles de bonus)`;
+    case 'feve': return `a trouvé la fève de la galette des rois (+${fmt(e.amount || 0)} Brundles) !`;
     default: return e.text || '';
   }
 }
 // Version enrichie (liens vers le jeu, survol des succès, fiche du joueur)
-const GAME_ROUTE = { slots: 'slots', jungle: 'jungle', craps: 'craps', blackjack: 'blackjack', roulette: 'roulette', plinko: 'plinko', crash: 'crash', tower: 'tower', mines: 'mines', dice: 'dice', hilo: 'hilo', keno: 'keno', wheel: 'wheel', limbo: 'limbo', scratch: 'scratch' };
+const GAME_ROUTE = { slots: 'slots', jungle: 'jungle', craps: 'craps', blackjack: 'blackjack', roulette: 'roulette', plinko: 'plinko', crash: 'crash', tower: 'tower', mines: 'mines', dice: 'dice', hilo: 'hilo', keno: 'keno', wheel: 'wheel', limbo: 'limbo', scratch: 'scratch', lake: 'lake' };
 function achLink(id, name) {
   const a = ACHIEVEMENTS.find((x) => x.id === id) || ACHIEVEMENTS.find((x) => x.name === name);
   const tk = a ? a.tier : 'gold';
@@ -89,6 +92,9 @@ export function feedRich(e) {
     case 'cosm': t = `a débloqué l'objet exclusif ${L('#/shop', `<b class="gold">« ${esc(e.name)} »</b>`)}`; break;
     case 'expedition': t = `a trouvé ${L('#/shop', `<b class="gold">« ${esc(e.name)} »</b>`)} en ${L('#/farm', 'expédition')} <small class="muted">(${esc(e.place || '')})</small>`; break;
     case 'wonder': { const dn = e.done ?? e.level >= 5; t = `${dn ? 'a achevé' : 'a construit'} ${e.my ? 'le bâtiment mythique' : 'la merveille'} ${L('#/farm', `<b class="gold">« ${esc(e.name)} »</b>`)}${dn ? ' !' : ''}`; break; }
+    case 's1farm': t = `finit <b class="gold">${e.rank === 1 ? '1er' : e.rank + 'e'}</b> du classement des fermes de la saison ${e.s || 1} ${L('#/ranking', 'au Panthéon')} !`; break;
+    case 'dach': t = `a réussi le succès du jour ${achLink(e.id, e.name)} et touche <b class="gold">+${fmt(e.amount || 0)}</b> Brundles de bonus`; break;
+    case 'feve': t = `a trouvé <b class="gold">la fève</b> de la galette des rois (+${fmt(e.amount || 0)} Brundles) !`; break;
     default: t = esc(feedText(e));
   }
   return `${who} ${t}`;
@@ -128,11 +134,8 @@ export function groupRich(g) {
   // avec l'heure du plus récent, et un gain d'il y a plusieurs heures semblait tout frais
   return feedRich(e);
 }
-export const FEED_ICON = { bigwin: 'bolt', ach: 'medal', achs: 'medal', jackpot: 'trophy', vip: 'star', motus: 'motus', shop: 'shop', week: 'trophy', quests: 'check', perfect: 'quiz', wheel: 'wheel', streak: 'higher', feat: 'bulb', farm: 'banana', replant: 'banana', prestige: 'star', challenge: 'flag', loot: 'crate', cosm: 'star', expedition: 'globe', wonder: 'tower' };
+export const FEED_ICON = { bigwin: 'bolt', ach: 'medal', achs: 'medal', jackpot: 'trophy', vip: 'star', motus: 'motus', shop: 'shop', week: 'trophy', quests: 'check', perfect: 'quiz', wheel: 'wheel', streak: 'higher', feat: 'bulb', farm: 'banana', replant: 'banana', prestige: 'star', challenge: 'flag', loot: 'crate', cosm: 'star', expedition: 'globe', wonder: 'tower', s1farm: 'pantheon', dach: 'medal', feve: 'gift' };
 
-// Chance de remporter le jackpot sur un spin payant de la slot (proportionnelle à la mise, plafonnée à 1 %)
-export const JACKPOT_FACTOR = 1.5;
-export function jackpotChance(bet, jackpot) { return Math.min(0.01, (JACKPOT_FACTOR * CONFIG.JACKPOT_RATE * bet) / Math.max(1, jackpot)); }
 export function chanceText(p) {
   if (!(p > 0)) return '—';
   const one = Math.round(1 / p);
@@ -161,37 +164,27 @@ export function createSocial(wallet, backend) {
   }
   // tout ce que voient les abonnés : fil + anciens messages de chat passés par le fil + chat
   const allEntries = () => [...entries, ...chats];
-  let entries = [], since = 0, jackpot = { amount: 0 }, pending = 0, timer = null, first = true, lastPost = 0, queue = [], alive = true, lastPush = Date.now(), lastPoll = 0;
+  let entries = [], since = 0, timer = null, first = true, lastPost = 0, queue = [], alive = true, lastPoll = 0;
   // fil gardé dans le navigateur : au rechargement de la page, on ne relit que les nouveaux messages
   try {
     const c = JSON.parse(localStorage.getItem(FEED_LS) || 'null');
-    if (c && Array.isArray(c.entries) && Date.now() - (c.since || 0) < 3 * 86400000) { entries = c.entries; since = c.since || 0; if (c.jackpot) jackpot = c.jackpot; }
+    if (c && Array.isArray(c.entries) && Date.now() - (c.since || 0) < 3 * 86400000) { entries = c.entries; since = c.since || 0; }
   } catch {}
-  const keepFeed = () => { try { localStorage.setItem(FEED_LS, JSON.stringify({ since, jackpot, entries: entries.filter((e) => !String(e.id).startsWith('local_')).slice(0, 70) })); } catch {} };
+  const keepFeed = () => { try { localStorage.setItem(FEED_LS, JSON.stringify({ since, entries: entries.filter((e) => !String(e.id).startsWith('local_')).slice(0, 70) })); } catch {} };
   const subs = new Set();
-  const notify = () => subs.forEach((cb) => { try { cb({ entries: allEntries(), jackpot: jackpotValue(), last: jackpot }); } catch (e) { console.error(e); } });
-  const jackpotValue = () => CONFIG.JACKPOT_SEED + (jackpot.amount || 0) + Math.floor(pending);
+  const notify = () => subs.forEach((cb) => { try { cb({ entries: allEntries() }); } catch (e) { console.error(e); } });
 
-  // contributions de la slot au jackpot : regroupées, 1 écriture toutes les JACKPOT_PUSH_MS au plus
-  async function pushJackpot(force = false) {
-    if (pending < 1 || (!force && Date.now() - lastPush < CONFIG.JACKPOT_PUSH_MS)) return;
-    const d = Math.floor(pending); pending -= d; lastPush = Date.now();
-    try { await backend.addJackpot(d); } catch (e) { pending += d; throw e; }
-  }
-
-  // Lecture du fil + jackpot : seulement si quelqu'un regarde (onglet visible, joueur actif depuis moins de IDLE_MS)
+  // Lecture du fil : seulement si quelqu'un regarde (onglet visible, joueur actif depuis moins de IDLE_MS)
   async function poll(force = false) {
     if (!alive || (!force && isIdle())) return;
     if (!force && Date.now() - lastPoll < 20000) return; // pas de double lecture (retour sur l'onglet + minuterie)
     lastPoll = Date.now();
     try {
-      await pushJackpot();
       // marge de 5 min : l'heure d'un message est celle de l'appareil qui l'envoie ; une horloge un peu en retard
       // faisait passer ses messages sous « since » et ils n'étaient jamais lus (ex. vainqueur d'un défi resté inconnu)
-      // en temps réel, le fil et le chat arrivent tout seuls : on ne relit que le jackpot
-      const [fresh, jp, msgs] = await Promise.all([live ? [] : backend.fetchFeed(since ? since - FEED_MARGIN : 0, since ? 30 : 40), backend.getJackpot(),
+      // en temps réel, le fil et le chat arrivent tout seuls : rien à relire
+      const [fresh, msgs] = await Promise.all([live ? [] : backend.fetchFeed(since ? since - FEED_MARGIN : 0, since ? 30 : 40),
         !live && backend.fetchChat ? backend.fetchChat(chatTs, chatTs ? 50 : CHAT_N).catch((e) => { console.warn('Chat indisponible', e); return null; }) : null]);
-      jackpot = jp || { amount: 0 };
       if (msgs) {
         // trop de nouveaux messages d'un coup (longue absence) : on relit les CHAT_N derniers pour ne pas laisser de trou
         const full = !chatTs || msgs.length >= 50;
@@ -274,29 +267,9 @@ export function createSocial(wallet, backend) {
     if (queue.length) { clearTimeout(flushTimer); flushTimer = setTimeout(flushQueue, GAP); }
   }
 
-  async function hitJackpot() {
-    try {
-      const amount = await backend.winJackpot(wallet.uid, wallet.pseudo);
-      if (!(amount > 0)) return;
-      wallet.credit('jackpot', amount);
-      jackpot = { amount: 0, lastWinner: wallet.uid, lastPseudo: wallet.pseudo, lastAmount: amount, lastAt: Date.now() };
-      pending = 0;
-      notify();
-      sfx.bonus(); sfx.win(true); coinRain(90);
-      post({ kind: 'jackpot', amount });
-      modal({ title: 'JACKPOT !', html: `<div class="bonus-pop">${goldMonkeySVG('bonus-monkey')}<p>Tu remportes le jackpot commun de la jungle !</p><p class="big">${money(amount)}</p></div>`, buttons: [{ label: 'Incroyable !', value: true, primary: true }] });
-    } catch (e) { console.warn('Jackpot : échec', e); }
-  }
-
   const lastBig = {};
   const off = wallet.on((e) => {
     if (!e) return;
-    if (e.type === 'bet' && e.game === 'slots') pending += e.amount * CONFIG.JACKPOT_RATE;
-    if (e.type === 'round' && e.game === 'slots' && e.info && e.info.bet > 0) {
-      // chance proportionnelle à la mise : en moyenne, le jackpot reverse ce qu'il reçoit
-      const p = jackpotChance(e.info.bet, jackpotValue());
-      if (randInt(1e9) < p * 1e9) hitJackpot();
-    }
     if (e.type === 'win' && e.bet > 0) {
       const m = e.amount / e.bet;
       // seuils bas : on est entre potes, on veut voir passer les beaux coups
@@ -334,13 +307,10 @@ export function createSocial(wallet, backend) {
   }, 5000);
   const offWake = onWake(() => { attach(); poll(); }); // retour sur l'onglet ou reprise après une pause
   setTimeout(attach, 300);
-  const onLeave = () => { pushJackpot(true).catch(() => {}); };
-  window.addEventListener('pagehide', onLeave);
   setTimeout(() => poll(true), 1200);
 
   return {
-    subscribe(cb) { subs.add(cb); cb({ entries: allEntries(), jackpot: jackpotValue(), last: jackpot }); return () => subs.delete(cb); },
-    get jackpot() { return jackpotValue(); },
+    subscribe(cb) { subs.add(cb); cb({ entries: allEntries() }); return () => subs.delete(cb); },
     refresh: () => poll(true),
     post,
     set fast(v) { const was = fast; fast = !!v; if (fast && !was && !live && Date.now() - lastPoll > 30000) poll(); },
@@ -356,8 +326,7 @@ export function createSocial(wallet, backend) {
     },
     destroy() {
       alive = false; clearInterval(timer); off(); detach();
-      window.removeEventListener('chibouk:feed', onCustom); offWake(); window.removeEventListener('pagehide', onLeave);
-      pushJackpot(true).catch(() => {});
+      window.removeEventListener('chibouk:feed', onCustom); offWake();
     },
   };
 }
