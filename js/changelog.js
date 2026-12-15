@@ -12,6 +12,8 @@ export const CHANGELOG = [
         'Ne laisse pas la caisse déborder : si un fruit reste au-dessus de la ligne rouge pendant 3 secondes, la partie s\'arrête.',
         'Fusions en cascade : plus un seul fruit déclenche de fusions à la suite, plus elles rapportent de points (jusqu\'à ×2).',
         'Deux durians qui se touchent : Festin du Roi Singe, +150 Brundles d\'un coup.',
+        'Comme dans le jeu d\'origine, seuls les 5 plus petits fruits tombent, chacun avec la même chance. Les autres s\'obtiennent uniquement par fusion.',
+        'Chaque fruit a sa propre couleur et son propre motif : impossible de les confondre.',
         'Mode Classique sans limite de temps (ta partie est gardée si tu quittes la page) et mode Express : 2 minutes chrono.',
         'Gains : un palier selon ton plus gros fruit (jusqu\'à +150 Brundles pour le durian) et 1 Brundle par tranche de 50 points.',
         'Souris : vise et clique. Téléphone : glisse ton doigt et lève-le pour lâcher. Clavier : flèches et Espace.',

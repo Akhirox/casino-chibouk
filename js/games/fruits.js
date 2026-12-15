@@ -66,23 +66,30 @@ export function paintFruit(x, lv, R) {
   } else if (lv === 5) { // citron vert : pores et reflet clair
     dots(x, R, 50, R * 0.022, 'rgba(30,90,10,.35)', 17);
     x.fillStyle = 'rgba(230,255,190,.18)'; x.beginPath(); x.arc(-R * 0.1, -R * 0.1, R * 0.7, 0, Math.PI * 2); x.fill();
-  } else if (lv === 6) { // mangue : joue rouge
-    const b = x.createRadialGradient(R * 0.45, -R * 0.35, 0, R * 0.45, -R * 0.35, R * 0.95);
-    b.addColorStop(0, 'rgba(240,70,40,.75)'); b.addColorStop(1, 'rgba(240,70,40,0)'); x.fillStyle = b; x.fillRect(-R, -R, 2 * R, 2 * R);
-    dots(x, R, 24, R * 0.018, 'rgba(120,80,0,.3)', 19);
-  } else if (lv === 7) { // grenade : reflets et couronne
-    x.strokeStyle = 'rgba(255,190,190,.25)'; x.lineWidth = R * 0.05;
-    for (const k of [-0.3, 0.15]) { x.beginPath(); x.arc(R * k, R * 0.1, R * 0.8, -1.9, -1.2); x.stroke(); }
-  } else if (lv === 8) { // papaye : haut verdâtre, taches
-    const b = x.createLinearGradient(0, -R, 0, R * 0.2); b.addColorStop(0, 'rgba(110,170,50,.55)'); b.addColorStop(1, 'rgba(110,170,50,0)'); x.fillStyle = b; x.fillRect(-R, -R, 2 * R, 2 * R);
-    dots(x, R, 18, R * 0.03, 'rgba(150,50,0,.25)', 23);
+  } else if (lv === 6) { // mangue : jaune lisse, base verte, petite joue orangée
+    const b = x.createLinearGradient(-R, R, R * 0.2, -R * 0.2); b.addColorStop(0, 'rgba(120,190,40,.6)'); b.addColorStop(0.45, 'rgba(120,190,40,0)'); x.fillStyle = b; x.fillRect(-R, -R, 2 * R, 2 * R);
+    const j = x.createRadialGradient(R * 0.5, -R * 0.45, 0, R * 0.5, -R * 0.45, R * 0.5); j.addColorStop(0, 'rgba(255,120,40,.55)'); j.addColorStop(1, 'rgba(255,120,40,0)'); x.fillStyle = j; x.fillRect(-R, -R, 2 * R, 2 * R);
+  } else if (lv === 7) { // fruit du dragon : écailles roses à pointe verte
+    const rnd = seeded(41);
+    for (let i = 0; i < 14; i++) {
+      const a = (i / 14) * Math.PI * 2 + rnd() * 0.3, d = R * (0.35 + (i % 2) * 0.32), cx = Math.cos(a) * d, cy = Math.sin(a) * d, s = R * 0.24;
+      x.save(); x.translate(cx, cy); x.rotate(a + Math.PI / 2);
+      x.beginPath(); x.moveTo(-s * 0.55, s * 0.3); x.quadraticCurveTo(0, -s * 0.2, s * 0.1, -s * 1.05); x.quadraticCurveTo(s * 0.25, -s * 0.2, s * 0.55, s * 0.3); x.closePath();
+      x.fillStyle = '#ff8ccf'; x.fill();
+      x.beginPath(); x.moveTo(-s * 0.12, -s * 0.55); x.quadraticCurveTo(s * 0.05, -s * 0.75, s * 0.1, -s * 1.05); x.quadraticCurveTo(s * 0.2, -s * 0.7, s * 0.22, -s * 0.5); x.closePath();
+      x.fillStyle = '#5ccc4a'; x.fill();
+      x.restore();
+    }
+  } else if (lv === 8) { // avocat : peau sombre et granuleuse
+    dots(x, R, 90, R * 0.03, 'rgba(10,30,5,.45)', 23, 0.95);
+    dots(x, R, 60, R * 0.022, 'rgba(160,210,110,.35)', 29, 0.95);
   } else if (lv === 9) { // noix de coco : fibres et trois yeux
     const rnd = seeded(29); x.strokeStyle = 'rgba(235,200,160,.35)'; x.lineWidth = Math.max(0.8, R * 0.025); x.lineCap = 'round';
     for (let i = 0; i < 70; i++) { const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * R, cx = Math.cos(a) * d, cy = Math.sin(a) * d, t = rnd() * Math.PI, l = R * (0.08 + rnd() * 0.1); x.beginPath(); x.moveTo(cx, cy); x.lineTo(cx + Math.cos(t) * l, cy + Math.sin(t) * l); x.stroke(); }
     x.fillStyle = '#2b1709';
     for (const [ex, ey] of [[-0.2, -0.42], [0.2, -0.42], [0, -0.16]]) { x.beginPath(); x.ellipse(R * ex, R * ey, R * 0.085, R * 0.11, 0, 0, Math.PI * 2); x.fill(); }
   } else if (lv === 10) { // ananas : écailles en losanges
-    x.strokeStyle = 'rgba(150,90,0,.55)'; x.lineWidth = Math.max(0.8, R * 0.03);
+    x.strokeStyle = 'rgba(110,70,0,.7)'; x.lineWidth = Math.max(0.9, R * 0.035);
     const st = R * 0.32;
     for (let k = -4; k <= 4; k++) { x.beginPath(); x.moveTo(-R + k * st, -R); x.lineTo(R + k * st, R); x.stroke(); x.beginPath(); x.moveTo(R + k * st, -R); x.lineTo(-R + k * st, R); x.stroke(); }
     const rnd = seeded(31); x.fillStyle = 'rgba(120,70,0,.5)';
@@ -99,11 +106,11 @@ export function paintFruit(x, lv, R) {
   x.fillStyle = 'rgba(255,255,255,.33)'; x.beginPath(); x.ellipse(-R * 0.36, -R * 0.44, R * 0.3, R * 0.16, -0.55, 0, Math.PI * 2); x.fill();
   x.strokeStyle = 'rgba(0,0,0,.28)'; x.lineWidth = Math.max(1, R * 0.04); x.beginPath(); x.arc(0, 0, R - x.lineWidth / 2, 0, Math.PI * 2); x.stroke();
   // ce qui dépasse : tiges, feuilles, épines du durian, couronne de l'ananas
-  if (lv === 2 || lv === 3 || lv === 8) stem(x, R);
+  if (lv === 2 || lv === 3) stem(x, R);
   if (lv === 4 || lv === 6) { stem(x, R); leaf(x, R * 0.12, -R * 0.98, R * 0.5, -0.35, lv === 4 ? '#3fae49' : '#2f8f3a'); }
-  if (lv === 7) { x.fillStyle = '#7a1020'; x.beginPath(); x.moveTo(-R * 0.2, -R * 0.9); for (let i = 0; i <= 4; i++) { x.lineTo(-R * 0.2 + i * R * 0.1, -R * (i % 2 ? 0.98 : 1.12)); } x.lineTo(R * 0.2, -R * 0.9); x.closePath(); x.fill(); }
-  if (lv === 9) { /* rien */ }
-  if (lv === 10) { for (const [a, l, c] of [[-2.1, 0.55, '#2b7a32'], [-1.05, 0.55, '#2b7a32'], [-1.85, 0.62, '#3fae49'], [-1.3, 0.62, '#3fae49'], [-1.5718, 0.68, '#58c35e']]) leaf(x, 0, -R * 0.8, R * l, a, c); }
+  if (lv === 7) { for (const [a, l] of [[-2.0, 0.34], [-1.57, 0.4], [-1.14, 0.34]]) leaf(x, Math.cos(a) * R * 0.88, Math.sin(a) * R * 0.88, R * l, a, '#3fae49'); }
+  if (lv === 8) stem(x, R, '#4a2e14');
+  if (lv === 10) { for (const [a, l, c] of [[-2.35, 0.55, '#2b7a32'], [-0.8, 0.55, '#2b7a32'], [-2.0, 0.7, '#2f8f3a'], [-1.15, 0.7, '#2f8f3a'], [-1.78, 0.8, '#3fae49'], [-1.37, 0.8, '#3fae49'], [-1.5718, 0.88, '#58c35e']]) leaf(x, 0, -R * 0.78, R * l, a, c); }
   if (lv === 11) {
     x.fillStyle = F.c2;
     for (let i = 0; i < 22; i++) { const a = (i / 22) * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), b = 0.13; x.beginPath(); x.moveTo(Math.cos(a - b) * R * 0.95, Math.sin(a - b) * R * 0.95); x.lineTo(c * R * 1.07, s * R * 1.07); x.lineTo(Math.cos(a + b) * R * 0.95, Math.sin(a + b) * R * 0.95); x.closePath(); x.fill(); }
@@ -153,7 +160,7 @@ export function mount(view, { wallet }) {
       <div class="fr-ladder-intro">${ladder}</div>
       <h2>Fais pousser le durian</h2>
       <p>Lâche les fruits dans la caisse. Deux fruits identiques qui se touchent fusionnent en un fruit plus gros : myrtille, litchi, fruit de la passion… jusqu'au <b>durian</b>. Ne laisse pas la caisse déborder au-dessus de la ligne rouge !</p>
-      <p class="fr-feast-hint">Deux durians qui se touchent : <b>Festin du Roi Singe</b>, +${FEAST_BR} ${CUR}.</p>
+      <p class="fr-feast-hint">Seuls les 5 plus petits fruits tombent, chacun avec la même chance : les autres s'obtiennent en fusionnant.<br>Deux durians qui se touchent : <b>Festin du Roi Singe</b>, +${FEAST_BR} ${CUR}.</p>
       ${modesHTML(FRUITS_MODES, mode, (l, i) => `+${PALIER[MAX_LV]} ${CUR} pour le durian · +1 par ${DIV} pts${s['fruitsBest' + i] ? ` · record ${fmt(s['fruitsBest' + i])} pts` : ''}`, 'fruits')}
       <div class="tt-keys fr-keys"><span>souris : viser, <kbd>clic</kbd> lâcher</span><span><kbd>←</kbd><kbd>→</kbd> viser</span><span><kbd>Espace</kbd><kbd>↓</kbd> lâcher</span><span><kbd>P</kbd> pause</span></div>
       <p class="muted fr-touch">Sur téléphone : glisse ton doigt pour viser, lève-le pour lâcher le fruit.</p>
@@ -214,8 +221,9 @@ export function mount(view, { wallet }) {
   function doDrop(e) {
     if (state !== 'play' || !g) return;
     if (e && e.isTrusted === false) return; // un script qui simule des clics ne joue pas
-    const lv = g.cur, f = drop(g, aim);
+    const lv = g.cur, top0 = g.top, f = drop(g, aim);
     if (!f) return;
+    if (g.top !== top0) ladder();
     sfx.flip();
     fx.push({ k: 'puff', x: f.x, y: f.y, r: FRUITS[lv].r, t: 0, d: 220 });
     nextIcon();

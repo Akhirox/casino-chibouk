@@ -9,17 +9,19 @@
 // r : rayon (unités de la caisse, 400 de large) · c / c2 : couleurs (clair / foncé) · pts : points pour en créer un
 export const FRUITS = [
   null,
-  { name: 'Myrtille', art: 'une myrtille', r: 14, c: '#7d8cff', c2: '#3b44b8', pts: 0 },
-  { name: 'Litchi', art: 'un litchi', r: 19, c: '#ff7b8f', c2: '#c4263f', pts: 2 },
-  { name: 'Fruit de la passion', art: 'un fruit de la passion', r: 25, c: '#b56ce0', c2: '#5e2389', pts: 5 },
-  { name: 'Kumquat', art: 'un kumquat', r: 31, c: '#ffb347', c2: '#e86a00', pts: 10 },
-  { name: 'Citron vert', art: 'un citron vert', r: 38, c: '#a8f06a', c2: '#3f9b1c', pts: 18 },
-  { name: 'Mangue', art: 'une mangue', r: 46, c: '#ffd75e', c2: '#f06a2a', pts: 30 },
-  { name: 'Grenade', art: 'une grenade', r: 55, c: '#ff5a5f', c2: '#8f1022', pts: 50 },
-  { name: 'Papaye', art: 'une papaye', r: 65, c: '#ffa36b', c2: '#d4501c', pts: 80 },
-  { name: 'Noix de coco', art: 'une noix de coco', r: 76, c: '#b07a52', c2: '#5a3520', pts: 120 },
-  { name: 'Ananas', art: 'un ananas', r: 88, c: '#ffd54a', c2: '#c98a00', pts: 180 },
-  { name: 'Durian', art: 'un durian', r: 101, c: '#c9e05a', c2: '#6f8a1c', pts: 260 },
+// Chaque fruit a sa propre teinte et son propre motif, pour qu'on ne les confonde jamais (V44) :
+// bleu, rouge, violet, orange, vert clair, jaune, fuchsia, vert foncé, brun, ambre, olive.
+  { name: 'Myrtille', art: 'une myrtille', r: 14, c: '#6f86ff', c2: '#2633a8', pts: 0 },
+  { name: 'Litchi', art: 'un litchi', r: 19, c: '#ff5a64', c2: '#a8101f', pts: 2 },
+  { name: 'Fruit de la passion', art: 'un fruit de la passion', r: 25, c: '#a865e8', c2: '#4a1679', pts: 5 },
+  { name: 'Kumquat', art: 'un kumquat', r: 31, c: '#ffa13a', c2: '#e05a00', pts: 10 },
+  { name: 'Citron vert', art: 'un citron vert', r: 38, c: '#b6f26a', c2: '#4fa51e', pts: 18 },
+  { name: 'Mangue', art: 'une mangue', r: 46, c: '#ffe866', c2: '#f2b100', pts: 30 },
+  { name: 'Fruit du dragon', art: 'un fruit du dragon', r: 55, c: '#ff5fb8', c2: '#b0156a', pts: 50 },
+  { name: 'Avocat', art: 'un avocat', r: 65, c: '#4f9a3c', c2: '#1d4a17', pts: 80 },
+  { name: 'Noix de coco', art: 'une noix de coco', r: 76, c: '#a8714a', c2: '#4e2c16', pts: 120 },
+  { name: 'Ananas', art: 'un ananas', r: 88, c: '#e8cc6a', c2: '#7d5410', pts: 180 },
+  { name: 'Durian', art: 'un durian', r: 101, c: '#c8cf55', c2: '#6c7418', pts: 260 },
 ];
 export const MAX_LV = FRUITS.length - 1;
 export const FEAST_PTS = 600; // deux durians : Festin du Roi Singe
@@ -52,8 +54,8 @@ export const rewardOf = (top, score, feasts = 0) => (PALIER[Math.min(top, MAX_LV
 // multiplicateur de cascade : fusions provoquées par le même lâcher (×1, ×1,1… jusqu'à ×2)
 export const chainMult = (n) => 1 + 0.1 * (Math.min(Math.max(n, 1), 11) - 1);
 
-// Fruit lâché au hasard : uniquement les 5 premiers, les petits plus souvent
-const SPAWN_W = [0, 30, 26, 20, 14, 10];
+// Fruit lâché au hasard : uniquement les 5 plus petits, à chances égales (comme dans le jeu d'origine du genre)
+const SPAWN_W = [0, 20, 20, 20, 20, 20];
 export function spawnLevel(rnd = Math.random) {
   let t = rnd() * 100;
   for (let lv = 1; lv < SPAWN_W.length; lv++) { t -= SPAWN_W[lv]; if (t < 0) return lv; }
@@ -77,8 +79,12 @@ export const canDrop = (g) => !g.over && g.cd <= 0;
 // Lâche le fruit courant en x. Renvoie le fruit lâché, ou null si c'est trop tôt.
 export function drop(g, x, rnd = Math.random) {
   if (!canDrop(g)) return null;
-  const f = mkFruit(g, clampX(+x || W / 2, g.cur), DROP_Y, g.cur);
+  // décalage invisible (moins d'un pixel) : sans lui, des fruits lâchés pile au même endroit tiennent en colonne
+  // parfaitement droite, en équilibre impossible
+  const jit = (rnd() - 0.5) * 0.8;
+  const f = mkFruit(g, clampX((+x || W / 2) + jit, g.cur), DROP_Y, g.cur);
   g.fruits.push(f);
+  if (f.lv > g.top) g.top = f.lv; // un fruit lâché compte aussi pour le plus gros fruit de la partie
   g.cur = g.next; g.next = spawnLevel(rnd);
   g.drops++; g.cd = MODES[g.mode].cd; g.chain = 0;
   return f;
