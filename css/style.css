@@ -1751,10 +1751,12 @@ td.vol .bar-track { height: 8px; }
    ========================================================================== */
 .fg-wrap { max-width: 980px; margin: 0 auto; }
 .fg-bar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 0 auto 14px; max-width: 640px; padding: 8px 12px; border-radius: 14px; background: var(--panel); border: 1px solid var(--line); }
-.fg-timer { font-family: var(--font-title); font-size: 1.35rem; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 92px; }
+/* largeur fixe : la police du chrono n'a pas de chiffres de même largeur, et une barre qui change de largeur à chaque
+   centième passe d'une à deux lignes et fait sauter toute la grille (V44) */
+.fg-timer { font-family: var(--font-title); font-size: 1.35rem; color: var(--gold); font-variant-numeric: tabular-nums; min-width: 5.4em; white-space: nowrap; }
 .fg-timer.low { color: var(--red); animation: fgPulse 1s infinite; }
 @keyframes fgPulse { 50% { opacity: .45; } }
-.fg-info { color: var(--muted); font-size: .85rem; font-weight: 600; }
+.fg-info { color: var(--muted); font-size: .85rem; font-weight: 600; font-variant-numeric: tabular-nums; }
 .fg-tools { margin-left: auto; display: flex; gap: 6px; flex-wrap: wrap; }
 .fg-end { margin-top: 18px; }
 .solved { animation: fgSolved .9s ease; }
@@ -3395,3 +3397,40 @@ html, body { overflow-x: clip; }
 .rk-seasons > .muted { display: flex; align-items: center; gap: 6px; font-size: .85rem; }
 .rk-seasons > .muted .ic { width: 16px; height: 16px; }
 .season-tabs { flex-wrap: wrap; }
+
+/* --- Fusion de fruits (mini-jeu gratuit, V44) --- */
+.gc-fruits .gc-art { background: radial-gradient(circle at 50% 35%, #24553a, #07140d); }
+.fr-wrap .fg-bar { max-width: 560px; }
+/* le texte d'info grandit avec le score : il se coupe au lieu de faire passer les boutons à la ligne (pas de saut de page) */
+.fr-bar .fg-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.fr-bar .fg-tools { flex-wrap: nowrap; }
+.fr-intro { text-align: center; }
+.fr-ladder-intro { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px; margin: 4px auto 10px; max-width: 560px; }
+.fr-ladder-intro i { color: var(--muted); font-style: normal; font-size: .8rem; }
+.fr-ico { width: 34px; height: 34px; display: block; }
+.fr-ico-inline { width: 1.5em; height: 1.5em; vertical-align: -.4em; display: inline-block; }
+.fr-feast-hint { color: var(--muted); font-size: .9rem; }
+.fr-feast-hint b { color: var(--gold); }
+.fr-touch { font-size: .8rem; display: none; }
+.fr-next { display: inline-flex; align-items: center; gap: 4px; font-size: .8rem; color: var(--muted); margin-right: 4px; }
+.fr-next .fr-ico-inline { width: 30px; height: 30px; vertical-align: middle; }
+.fr-low { color: #ff6b6b; }
+.fr-box { position: relative; width: max-content; margin: 0 auto; }
+.fr-cv { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: crosshair; border-radius: 6px; }
+.fr-over { border-radius: 6px; }
+.fr-over .fr-ico-inline { width: 1.8em; height: 1.8em; }
+.fr-ladder { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px; margin: 10px auto 0; max-width: 560px; }
+.fr-ladder span { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--panel2); opacity: .35; filter: grayscale(.7); transition: opacity .3s, filter .3s, transform .3s; position: relative; }
+.fr-ladder span .fr-ico { width: 32px; height: 32px; }
+.fr-ladder span.on { opacity: 1; filter: none; }
+.fr-ladder span.next { opacity: .8; filter: grayscale(.2) brightness(.7); box-shadow: 0 0 0 2px var(--gold); }
+.fr-ladder span b { color: var(--muted); font-family: var(--font-title); font-weight: 400; }
+.fr-ladder .fr-feast { color: var(--gold); }
+.fr-ladder .fr-feast svg { width: 20px; height: 20px; }
+.fr-ladder .fr-feast small { position: absolute; bottom: -4px; right: -4px; font-size: .7rem; font-weight: 800; background: var(--gold); color: #000; border-radius: 8px; padding: 0 4px; }
+@media (pointer: coarse), (max-width: 700px) {
+  .fr-touch { display: block; }
+  .fr-keys { display: none; }
+  .fr-ladder span { width: 28px; height: 28px; }
+  .fr-ladder span .fr-ico { width: 25px; height: 25px; }
+}

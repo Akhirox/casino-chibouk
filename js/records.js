@@ -74,6 +74,7 @@ export const RECORD_CATS = [
     legacy: (s) => { for (let i = 2; i >= 0; i--) if (S(s, 'snakeBest' + i)) return { l: i, v: S(s, 'snakeBest' + i) }; return null; },
     txt: (e) => `${e.v} banane${e.v > 1 ? 's' : ''}${e.t != null ? ` en ${fmtCs(e.t)}` : ''}` },
   { k: 'snowball', name: 'Boule de neige (Classique)', txt: (e) => `${fmt(e.v)} points${e.t != null ? ` en ${fmtCs(e.t)}` : ''}` },
+  { k: 'fruits', name: 'Fusion de fruits (Classique)', txt: (e) => `${fmt(e.v)} points${e.t != null ? ` en ${fmtCs(e.t)}` : ''}` },
   { k: 'tetris', name: 'Tetris (Challenge)', txt: (e) => `${fmt(e.v)} points${e.t != null ? ` en ${fmtCs(e.t)}` : ''}` },
   { k: 'typing', name: 'Frappe éclair', levels: ['Facile', 'Normal', 'Difficile'].map((label) => ({ label })),
     legacy: (s) => { for (let i = 2; i >= 0; i--) if (S(s, 'typingBest' + i)) return { l: i, v: S(s, 'typingBest' + i) }; return null; },

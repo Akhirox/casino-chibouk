@@ -1,9 +1,27 @@
 // Journal des versions (page « Nouveautés » + fenêtre affichée une fois après une mise à jour)
 import { $, modal, esc } from './ui.js';
 
-export const VERSION = '43';
+export const VERSION = '44';
 
 export const CHANGELOG = [
+  {
+    v: '44', date: '15 décembre 2026', title: 'Fusion de fruits',
+    groups: [
+      ['Nouveau mini-jeu gratuit : Fusion de fruits', [
+        'Lâche des fruits dans la caisse : deux fruits identiques qui se touchent fusionnent en un fruit plus gros. Myrtille, litchi, fruit de la passion, kumquat… jusqu\'au durian !',
+        'Ne laisse pas la caisse déborder : si un fruit reste au-dessus de la ligne rouge pendant 3 secondes, la partie s\'arrête.',
+        'Fusions en cascade : plus un seul fruit déclenche de fusions à la suite, plus elles rapportent de points (jusqu\'à ×2).',
+        'Deux durians qui se touchent : Festin du Roi Singe, +150 Brundles d\'un coup.',
+        'Mode Classique sans limite de temps (ta partie est gardée si tu quittes la page) et mode Express : 2 minutes chrono.',
+        'Gains : un palier selon ton plus gros fruit (jusqu\'à +150 Brundles pour le durian) et 1 Brundle par tranche de 50 points.',
+        'Souris : vise et clique. Téléphone : glisse ton doigt et lève-le pour lâcher. Clavier : flèches et Espace.',
+        'Record de la saison, classement, 8 succès, défis de la jungle et quêtes pour ce nouveau jeu.',
+      ]],
+      ['Corrections', [
+        'Queens : la page ne saute plus pendant la partie. Le chrono changeait de largeur à chaque centième et faisait monter et descendre la grille. Même correction pour les autres jeux chronométrés.',
+      ]],
+    ],
+  },
   {
     v: '43', date: '15 décembre 2026', title: 'Des stats par saison',
     groups: [

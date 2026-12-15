@@ -9,6 +9,7 @@ import { getPlayers, playersFresh } from './players.js';
 import { avatarHTML } from './profile.js';
 import { vipBadge, vipOf, xMult } from './progress.js';
 import { recOf } from './records.js';
+import { FRUITS } from './games/fruits-core.js';
 import { seasonWagered, statsOf, seasonTabs, current, seasonData, inSeason } from './season.js';
 
 export const GAMES = [
@@ -35,7 +36,7 @@ export const pct = (a, b) => (b ? (a / b * 100).toFixed(1).replace('.', ',') + '
 export const signed = (n) => `<span class="${n >= 0 ? 'pos' : 'neg'}">${n >= 0 ? '+' : ''}${fmt(n)}</span>`;
 
 // Brundles distribués hors jeux (bonus, quiz, succès…), pour les chiffres globaux
-const FREE_KEYS = ['dailyTotal', 'breakerTotal', 'quizTotal', 'capitalsTotal', 'moviesTotal', 'flagsTotal', 'motusTotal', 'higherTotal', 'queensTotal', 'tangoTotal', 'pinpointTotal', 'sudokuTotal', 'demineurTotal', 'snakeTotal', 'tetrisTotal', 'snowballTotal', 'memoryTotal', 'crosswordTotal', 'geoTotal', 'typingTotal', 'cultureTotal', 'giftTotal', 'recordTotal', 'legendTotal', 'farmTotal', 'questTotal', 'achTotal', 'rakebackTotal', 'vipupTotal', 'vipfreeTotal', 'jackpotTotal', 'challengeTotal', 'lootfreeTotal', 'cosmeticTotal'];
+const FREE_KEYS = ['dailyTotal', 'breakerTotal', 'quizTotal', 'capitalsTotal', 'moviesTotal', 'flagsTotal', 'motusTotal', 'higherTotal', 'queensTotal', 'tangoTotal', 'pinpointTotal', 'sudokuTotal', 'demineurTotal', 'snakeTotal', 'tetrisTotal', 'snowballTotal', 'fruitsTotal', 'memoryTotal', 'crosswordTotal', 'geoTotal', 'typingTotal', 'cultureTotal', 'giftTotal', 'recordTotal', 'legendTotal', 'farmTotal', 'questTotal', 'achTotal', 'rakebackTotal', 'vipupTotal', 'vipfreeTotal', 'jackpotTotal', 'challengeTotal', 'lootfreeTotal', 'cosmeticTotal'];
 
 // V43 : joueurs vus pour une saison (n) ou depuis toujours ('all') : stats de la saison, fortune de fin de saison.
 // Le joueur connecté passe par ses données locales (toujours à jour).
@@ -147,6 +148,7 @@ export function mount(view, { wallet, backend }) {
       <div class="stat-card"><span>Démineur</span><b>${fmt(s.demineurWon || 0)} / ${fmt(s.demineurRounds || 0)} gagnées</b><small>${fmt(s.demineurTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${bt(s['demineurBest' + i])}`).join(', ')}</small></div>
       <div class="stat-card"><span>Snake</span><b>${pl(s.snakeBananas, 'banane')}</b><small>${pl(s.snakeRounds, 'partie')} · ${fmt(s.snakeTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${fmt(s['snakeBest' + i] || 0)}`).join(', ')}</small></div>
       <div class="stat-card"><span>Boule de neige</span><b>${fmt(s.snowballBest0 || 0)} pts</b><small>${pl(s.snowballRounds, 'partie')} · ${fmt(s.snowballMerges || 0)} fusions · tuile max ${s.snowballTop ? fmt(2 ** s.snowballTop) : '—'} · ${fmt(s.snowballTotal || 0)} ${CONFIG.CURRENCY} · record Blizzard ${fmt(s.snowballBest1 || 0)} pts</small></div>
+      <div class="stat-card"><span>Fusion de fruits</span><b>${fmt(s.fruitsBest0 || 0)} pts</b><small>${pl(s.fruitsRounds, 'partie')} · ${fmt(s.fruitsMerges || 0)} fusions · plus gros fruit ${s.fruitsTop ? FRUITS[Math.min(s.fruitsTop, FRUITS.length - 1)].name : '—'}${s.fruitsFeast ? ` · ${fmt(s.fruitsFeast)} festin${s.fruitsFeast > 1 ? 's' : ''}` : ''} · ${fmt(s.fruitsTotal || 0)} ${CONFIG.CURRENCY} · record Express ${fmt(s.fruitsBest1 || 0)} pts</small></div>
       <div class="stat-card"><span>Tetris</span><b>${pl(s.tetrisLines, 'ligne')}</b><small>${pl(s.tetrisRounds, 'partie')} · ${fmt(s.tetrisTetris || 0)} Tetris · ${fmt(s.tetrisTotal || 0)} ${CONFIG.CURRENCY} · records : infini ${fmt(s.tetrisBest0 || 0)} lignes, challenge ${fmt(s.tetrisBest1 || 0)} pts (niveau ${s.tetrisLv || 0})</small></div>
       <div class="stat-card"><span>Memory</span><b>${pl(s.memoryWon, 'partie')} gagnée${(s.memoryWon || 0) > 1 ? 's' : ''}</b><small>${fmt(s.memoryTotal || 0)} ${CONFIG.CURRENCY} · records : ${LV.map((l, i) => `${l} ${s['memoryBest' + i] ? s['memoryBest' + i] + ' coups' : '—'}`).join(', ')}</small></div>
       <div class="stat-card"><span>Mots croisés</span><b>${pl(s.crosswordWon, 'grille')}</b><small>${fmt(s.crosswordTotal || 0)} ${CONFIG.CURRENCY} · ${fmt(s.crosswordClean || 0)} sans aide · records : ${LV.map((l, i) => `${l} ${bt(s['crosswordBest' + i])}`).join(', ')}</small></div>

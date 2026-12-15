@@ -5,6 +5,7 @@ import { avatarHTML } from './profile.js';
 import { titleHTML } from './shop.js';
 import { icon } from './art.js';
 import { entryText, entrySort, recordCat } from './records.js';
+import { FRUITS } from './games/fruits-core.js';
 
 const tm = (sec) => { if (!(sec > 0)) return '—'; sec = Math.round(sec); const m = Math.floor(sec / 60), s = sec % 60; return m ? `${m} min ${String(s).padStart(2, '0')}` : `${s} s`; };
 const n1 = (x) => (x > 0 ? x.toLocaleString('fr-FR', { maximumFractionDigits: 1 }) : '—');
@@ -58,6 +59,9 @@ export const MINI_GAMES = [
   { k: 'snowball', name: 'Boule de neige', cols: [rounds('snowball'), ['Fusions / partie', (s) => (S(s, 'snowballRounds') ? S(s, 'snowballMerges') / S(s, 'snowballRounds') : 0), (s) => (S(s, 'snowballRounds') ? n1(S(s, 'snowballMerges') / S(s, 'snowballRounds')) : '—'), 1],
     ['Tuile max', (s) => S(s, 'snowballTop'), (s) => (S(s, 'snowballTop') ? fmt(2 ** S(s, 'snowballTop')) : '—'), 1],
     recCol('snowball'), ['Blizzard', (s) => S(s, 'snowballBest1'), (s) => fmt(S(s, 'snowballBest1')), 1], gains('snowball')] },
+  { k: 'fruits', name: 'Fusion de fruits', cols: [rounds('fruits'), ['Fusions / partie', (s) => (S(s, 'fruitsRounds') ? S(s, 'fruitsMerges') / S(s, 'fruitsRounds') : 0), (s) => (S(s, 'fruitsRounds') ? n1(S(s, 'fruitsMerges') / S(s, 'fruitsRounds')) : '—'), 1],
+    ['Plus gros fruit', (s) => S(s, 'fruitsTop'), (s) => (S(s, 'fruitsTop') ? esc((FRUITS[S(s, 'fruitsTop')] || FRUITS[FRUITS.length - 1]).name) : '—'), 1],
+    recCol('fruits'), ['Express', (s) => S(s, 'fruitsBest1'), (s) => fmt(S(s, 'fruitsBest1')), 1], gains('fruits')] },
   { k: 'tetris', name: 'Tetris', cols: [rounds('tetris'), ['Lignes / partie', (s) => (S(s, 'tetrisRounds') ? S(s, 'tetrisLines') / S(s, 'tetrisRounds') : 0), (s) => (S(s, 'tetrisRounds') ? n1(S(s, 'tetrisLines') / S(s, 'tetrisRounds')) : '—'), 1],
     ['Tetris', (s) => S(s, 'tetrisTetris'), (s) => fmt(S(s, 'tetrisTetris')), 1], ['Niveau max', (s) => S(s, 'tetrisLv'), (s) => (S(s, 'tetrisLv') ? String(S(s, 'tetrisLv')) : '—'), 1],
     recCol('tetris'), ['Lignes', (s) => S(s, 'tetrisLines'), (s) => fmt(S(s, 'tetrisLines')), 1], gains('tetris')] },
