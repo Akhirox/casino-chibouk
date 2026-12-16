@@ -34,6 +34,8 @@ import * as Snake from './games/snake.js';
 import * as Tetris from './games/tetris.js';
 import * as Snowball from './games/snowball.js';
 import * as Fruits from './games/fruits.js';
+import * as Gelees from './games/gelees.js';
+import * as Billes from './games/billes.js';
 import * as Geo from './games/geo.js';
 import * as Culture from './games/culture.js';
 import * as Typing from './games/typing.js';
@@ -145,6 +147,8 @@ const ROUTES = {
   tetris: { label: 'Tetris', icon: 'tetris', mount: Tetris.mount, group: 'free', sub: 'arcade' },
   snowball: { label: 'Boule de neige', icon: 'snowball', mount: Snowball.mount, group: 'free', sub: 'arcade', added: '2026-12-15' },
   fruits: { label: 'Fusion de fruits', icon: 'fruits', mount: Fruits.mount, group: 'free', sub: 'arcade', added: '2026-12-15' },
+  gelees: { label: 'Gelées', icon: 'gelees', mount: Gelees.mount, group: 'free', sub: 'arcade', added: '2026-12-16' },
+  billes: { label: 'Billes du temple', icon: 'billes', mount: Billes.mount, group: 'free', sub: 'arcade', added: '2026-12-16' },
   memory: { label: 'Memory', icon: 'memory', mount: Memory.mount, group: 'free', sub: 'puzzle' },
   crossword: { label: 'Mots croisés', icon: 'crossword', mount: Crossword.mount, group: 'free', sub: 'puzzle' },
   breaker: { label: 'Casse-briques', icon: 'breaker', mount: Breaker.mount, group: 'free', sub: 'arcade' },
@@ -937,8 +941,10 @@ function mountLobby(view, { wallet: w }) {
     </section>
     <h3 class="sub-cat">Adresse<small>réflexes et précision</small></h3>
     <section class="games-grid free-grid">
+      ${card('billes', 'Billes du temple', 'Nouveau ! Une file de billes roule vers le gouffre : l\'idole du singe tire pour faire des groupes de 3. Réactions en chaîne et niveaux de plus en plus rapides.', `+1 ${CUR} / ${Billes.BI_BALLS} billes · niveaux jusqu'à +${Billes.BI_LV}`, Billes.billesArtSVG())}
+      ${card('gelees', 'Gelées', 'Nouveau ! Des paires de gelées tombent : 4 de la même couleur éclatent. Enchaîne les éclatements pour faire des chaînes géantes.', `+1 ${CUR} par groupe · chaînes jusqu'à +${Gelees.GE_TOP}`, Gelees.geleesArtSVG())}
       ${card('fruits', 'Fusion de fruits', 'Nouveau ! Lâche des fruits dans la caisse : deux fruits identiques fusionnent, de la myrtille jusqu\'au durian. Attention à la ligne rouge !', `paliers jusqu'à +${Fruits.FR_TOP} ${CUR} et plus`, Fruits.fruitsArtSVG())}
-      ${card('snowball', 'Boule de neige', 'Nouveau ! Pousse la neige, fusionne les tuiles identiques et fais grossir un flocon jusqu\'au yéti… et au-delà. Mode Classique ou Blizzard.', `paliers jusqu'à +${Snowball.SB_AURORA} ${CUR} et plus`, Snowball.snowballArtSVG())}
+      ${card('snowball', 'Boule de neige', 'Pousse la neige, fusionne les tuiles identiques et fais grossir un flocon jusqu\'au yéti… et au-delà. Mode Classique ou Blizzard.', `paliers jusqu'à +${Snowball.SB_AURORA} ${CUR} et plus`, Snowball.snowballArtSVG())}
       ${card('tetris', 'Tetris', 'Empile les blocs de la jungle : mode Infini tranquille ou Challenge qui accélère sans cesse.', `+${Tetris.TT_LINES[1]} ${CUR} par ligne · Tetris +${Tetris.TT_LINES[4]}`, tetrisArtSVG())}
       ${card('typing', 'Frappe éclair', '60 secondes pour taper un maximum de mots. Combien de mots par minute ?', `+2 à +5 ${CUR} par mot`, typingArtSVG())}
       ${card('snake', 'Snake', 'Le serpent de la jungle a faim : mange un max de bananes sans te mordre la queue.', `+1 à +4 ${CUR} par banane`, snakeArtSVG())}
@@ -1010,7 +1016,7 @@ function mountLobby(view, { wallet: w }) {
 }
 // Illustrations des jeux (encart « Nouveau cette saison »)
 const LOBBY_ART = {
-  lake: () => Lake.lakeArtSVG(), snowball: () => Snowball.snowballArtSVG(), fruits: () => Fruits.fruitsArtSVG(), tetris: () => tetrisArtSVG(), jungle: () => jungleArtSVG(), craps: () => crapsArtSVG(), culture: () => cultureArtSVG(), geo: () => geoArtSVG(), typing: () => typingArtSVG(),
+  lake: () => Lake.lakeArtSVG(), snowball: () => Snowball.snowballArtSVG(), fruits: () => Fruits.fruitsArtSVG(), gelees: () => Gelees.geleesArtSVG(), billes: () => Billes.billesArtSVG(), tetris: () => tetrisArtSVG(), jungle: () => jungleArtSVG(), craps: () => crapsArtSVG(), culture: () => cultureArtSVG(), geo: () => geoArtSVG(), typing: () => typingArtSVG(),
 };
 
 boot();

@@ -2,6 +2,29 @@
 
 Le même contenu est visible sur le site, page « Nouveautés » (menu du pseudo ou bas de page).
 
+## V45 — Gelées et Billes du temple (16 décembre 2026)
+
+### Nouveau mini-jeu gratuit : Gelées
+
+- Des paires de gelées tombent dans le puits. 4 gelées de la même couleur qui se touchent éclatent, et celles du dessus retombent.
+- Si leur chute fait éclater d'autres gelées, c'est une chaîne : plus elle est longue, plus elle rapporte de points et de Brundles.
+- Ne bouche pas la case marquée d'une croix, en haut de la 3e colonne : c'est par là qu'arrivent les gelées. Ça accélère au fil de la partie.
+- Gains : 1 Brundle par groupe éclaté, un bonus pour chaque chaîne (jusqu'à +150) et +10 si tu vides tout le puits.
+- Clavier, souris ou boutons sur téléphone. Record, classement, 6 succès, défis et quête.
+
+### Nouveau mini-jeu gratuit : Billes du temple
+
+- Une file de billes roule vers le gouffre. L'idole du singe, au milieu, tire des billes : 3 billes de la même couleur qui se touchent disparaissent.
+- Quand les deux bords d'un trou ont la même couleur, la file se recolle toute seule et peut tout faire sauter en réaction en chaîne.
+- L'idole ne tire que des couleurs encore présentes sur la file. Clic droit (ou toucher l'idole) pour échanger avec la bille suivante.
+- Quatre salles différentes, de plus en plus de billes et de couleurs, et des billes spéciales qui font reculer ou ralentir la file.
+- Gains : 1 Brundle toutes les 6 billes détruites, un bonus par réaction en chaîne et un bonus pour chaque niveau gagné (jusqu'à +40).
+- Record, classement, 6 succès, défis et quête.
+
+### Pour tout le monde
+
+- Dans les deux jeux, chaque couleur a son propre symbole (cœur, feuille, goutte, soleil, étoile, lune) : on les reconnaît même sans bien voir les couleurs.
+
 ## V44 — Fusion de fruits (15 décembre 2026)
 
 ### Nouveau mini-jeu gratuit : Fusion de fruits

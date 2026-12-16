@@ -3434,3 +3434,27 @@ html, body { overflow-x: clip; }
   .fr-ladder span { width: 28px; height: 28px; }
   .fr-ladder span .fr-ico { width: 25px; height: 25px; }
 }
+
+/* --- Gelées (mini-jeu gratuit, V45) --- */
+.gc-gelees .gc-art { background: radial-gradient(circle at 50% 35%, #1f4a3a, #06140d); }
+.ge-wrap .fg-bar { max-width: 460px; }
+.ge-bar .fg-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ge-bar .fg-tools { flex-wrap: nowrap; }
+.ge-intro { text-align: center; }
+.ge-demo { display: flex; justify-content: center; gap: 6px; margin: 2px 0 8px; }
+.ge-ico { width: 40px; height: 40px; }
+.ge-gain { color: var(--muted); font-size: .9rem; }
+.ge-box { position: relative; width: max-content; margin: 0 auto; }
+.ge-cv { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 8px; }
+
+/* --- Billes du temple (mini-jeu gratuit, V45) --- */
+.gc-billes .gc-art { background: radial-gradient(circle at 50% 35%, #3a4632, #10160e); }
+.bi-wrap .fg-bar { max-width: 600px; }
+.bi-bar .fg-info { flex: 1 1 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bi-bar .fg-tools { flex-wrap: nowrap; }
+.bi-intro { text-align: center; }
+.bi-demo { display: flex; justify-content: center; gap: 6px; margin: 2px 0 8px; }
+.bi-ico { width: 34px; height: 34px; }
+.bi-gain { color: var(--muted); font-size: .9rem; }
+.bi-box { position: relative; width: max-content; margin: 0 auto; }
+.bi-cv { display: block; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; border-radius: 10px; cursor: crosshair; }

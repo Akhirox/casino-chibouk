@@ -143,6 +143,8 @@ TEMPLATES.push(
   { id: 'pinpoint1', tier: 0, n: 1, text: () => 'Trouve une catégorie à Pinpoint', ev: (e) => (e.type === 'free' && e.game === 'pinpoint' && e.extra && e.extra.Won ? 1 : 0) },
   { id: 'snowball128', tier: 0, n: 1, text: () => 'Fais apparaître un pingouin (128) à Boule de neige', ev: (e) => (e.type === 'free' && e.game === 'snowball' && e.extra && e.extra.Reach7 ? 1 : 0) },
   { id: 'fruits8', tier: 0, n: 1, text: () => 'Fais pousser un avocat à Fusion de fruits', ev: (e) => (e.type === 'free' && e.game === 'fruits' && e.extra && e.extra.Reach8 ? 1 : 0) },
+  { id: 'gelees3', tier: 0, n: 1, text: () => 'Fais une chaîne de 3 aux Gelées', ev: (e) => (e.type === 'free' && e.game === 'gelees' && e.extra && e.extra.Chain3 ? 1 : 0) },
+  { id: 'billes2', tier: 0, n: 1, text: () => 'Gagne 2 niveaux en une partie de Billes du temple', ev: (e) => (e.type === 'free' && e.game === 'billes' && e.extra && (e.extra.Levels >= 2 || e.extra.Win3) ? 1 : 0) },
   { id: 'tetris20', tier: 0, n: 1, text: () => 'Fais 20 lignes en une partie de Tetris', ev: (e) => (e.type === 'free' && e.game === 'tetris' && e.extra && e.extra.Lines >= 20 ? 1 : 0) },
   { id: 'snake10', tier: 0, n: 1, text: () => 'Mange 10 bananes en une partie de Snake', ev: (e) => (e.type === 'free' && e.game === 'snake' && e.extra && e.extra.Bananas >= 10 ? 1 : 0) },
   { id: 'tango2', tier: 1, n: 2, text: (n) => `Résous ${n} grilles de Tango`, ev: (e) => (e.type === 'free' && e.game === 'tango' && e.extra && e.extra.Won ? 1 : 0) },
