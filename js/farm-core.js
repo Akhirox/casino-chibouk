@@ -268,6 +268,35 @@ export function upgrade(f, i, now = Date.now(), money = Infinity) {
   f.q.push({ i, t: x.t, l: x.l + 1, end: now + buildTime(f, x.t, x.l + 1), start: now, c: costOf(f, x.t, x.l + 1) });
   return null;
 }
+// Amélioration de plusieurs niveaux d'un coup, chantiers terminés tout de suite : chaque niveau coûte son prix
+// (costOf) plus le prix pour finir son chantier dès le départ (rushCost sur toute sa durée), exactement comme
+// N améliorations accélérées une par une (même formule que la reconstruction du prestige).
+// n = nombre de niveaux voulus, ou 'max' = autant que money le permet. Renvoie { err } ou { n, to, build, rush, total }.
+export function upgradeQuote(f, i, n, money = Infinity) {
+  const err = canUpgrade(f, i);
+  if (err) return { err };
+  const x = tile(f, i), top = maxLevel(f, x.t), want = n === 'max' ? top - x.l : Math.min(Math.max(1, n | 0), top - x.l);
+  let build = 0, rush = 0, k = 0;
+  for (let L = x.l + 1; k < want; L++, k++) {
+    const c = costOf(f, x.t, L), ms = buildTime(f, x.t, L), r = rushCost(ms, c, ms);
+    if (n === 'max' && build + rush + c + r > money) break;
+    build += c; rush += r;
+  }
+  if (!k) return { err: 'Pas assez de Brundles' };
+  const total = build + rush;
+  if (total > money) return { err: 'Pas assez de Brundles', n: k, to: x.l + k, build, rush, total };
+  return { n: k, to: x.l + k, build, rush, total };
+}
+// Applique l'amélioration chiffrée par upgradeQuote (le prix est débité par l'appelant). Le bâtiment garde
+// ce qui a été payé pour ses niveaux (x.c, sans l'accélération : comme un chantier accéléré, pour la démolition).
+export function upgradeMulti(f, i, n, money = Infinity) {
+  const q = upgradeQuote(f, i, n, money);
+  if (q.err) return q;
+  const x = tile(f, i);
+  f.g[i] = { t: x.t, l: q.to, c: Math.round(investedIn(f, i) + q.build) };
+  f.rate = Math.round(productionPerHour(f));
+  return q;
+}
 export function hire(f, money = Infinity) {
   if (f.w >= houses(f)) return 'Plus de place dans les cabanes';
   if (money < hireCost(f.w)) return 'Pas assez de Brundles';

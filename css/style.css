@@ -1788,6 +1788,11 @@ td.vol .bar-track { height: 8px; }
 .tg-sign.h { right: -12px; top: calc(50% - 11px); }
 .tg-sign.v { bottom: -12px; left: calc(50% - 11px); }
 .tg-sign.bad { background: var(--red); color: #fff; }
+/* départ du chrono : grille floutée et bouton « Commencer » au centre, à la même place que la grille */
+.tg-boardwrap { position: relative; width: min(440px, 100%); margin: 0 auto; }
+.tg-board.veiled { filter: blur(8px) saturate(.6); opacity: .8; pointer-events: none; }
+.tg-cover { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+.tg-cover small { color: var(--muted); font-size: .8rem; }
 .tg-intro { display: flex; justify-content: center; gap: 8px; } .tg-intro svg { width: 44px; height: 44px; }
 
 /* Sudoku */
@@ -1942,6 +1947,11 @@ td.vol .bar-track { height: 8px; }
 .fm-stats i { font-style: normal; color: var(--green); }
 .fm-up { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 12px 0 6px; padding: 10px 12px; border-radius: 12px; background: rgba(245, 197, 66, .07); border: 1px solid rgba(245, 197, 66, .2); }
 .fm-up div { display: grid; gap: 1px; } .fm-up small { color: var(--muted); font-size: .75rem; } .fm-up b { font-size: 1.05rem; color: #ffd23f; }
+.fm-multi { display: grid; gap: 6px; margin: 4px 0 6px; }
+.fm-multi > small { color: var(--muted); font-size: .75rem; }
+.fm-multi-btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 5px; }
+.fm-multi-btns .btn { display: grid; gap: 1px; min-width: 0; padding: 6px 2px; line-height: 1.15; font-size: .8rem; white-space: nowrap; }
+.fm-multi-btns small { font-size: .66rem; color: var(--muted); font-weight: 400; overflow: hidden; text-overflow: ellipsis; }
 .fm-err { color: #ff9aa4; font-size: .8rem !important; margin: 4px 0 0 !important; }
 .fm-note { font-size: .8rem !important; }
 .fm-price { font-family: var(--font-title); font-size: 1.5rem; color: var(--gold); }

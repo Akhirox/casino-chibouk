@@ -308,9 +308,10 @@ export function mount(view, { wallet, backend }) {
     el.innerHTML = `<div class="fm-side-head"><span class="fm-side-art">${tileArt(x.t, x.l)}</span><div><h3>${d.name}</h3><span class="tier-badge">Niveau ${x.l} / ${mxL}</span>${x.l > d.max ? ' <span class="tier-badge t-mythic">Ascension</span>' : ''}</div></div>
       <p class="muted">${d.desc}</p>${detail(x)}
       ${max ? `<p class="gold">Niveau maximum atteint.${mxL < F.absMax(x.t) ? ` L'Ascension (prestige ${F.ASCENSION_PR}) permet de monter jusqu'au niveau ${F.absMax(x.t)}.` : ''}</p>` : `<div class="fm-up"><div><small>Amélioration</small><b>${money(cost)}</b><small>${dur(F.buildTime(fm, x.t, x.l + 1))}</small></div>
-        <button class="btn btn-gold" id="fm-up" ${err ? 'disabled' : ''}>Améliorer</button></div>${err ? `<p class="fm-err">${err}</p>` : ''}`}
+        <button class="btn btn-gold" id="fm-up" ${err ? 'disabled' : ''}>Améliorer</button></div>${err ? `<p class="fm-err">${err}</p>` : ''}${multiHTML(fm, x)}`}
       <button class="btn btn-ghost btn-sm fm-demo" id="fm-demo">Démolir</button>`;
     const up = $('#fm-up', el); if (up) up.onclick = () => act(F.costOf(f(), x.t, x.l + 1), () => F.upgrade(f(), sel, Date.now(), wallet.balance), 'upgrade', `Amélioration lancée : ${d.name} niveau ${x.l + 1}`);
+    $$('[data-multi]', el).forEach((b) => (b.onclick = () => upgradeNow(sel, b.dataset.multi === 'max' ? 'max' : +b.dataset.multi)));
     $('#fm-demo', el).onclick = async () => {
       const back = F.refundOf(f(), sel);
       const ok = await modal({ title: 'Démolir ?', html: `<p>Démolir ${d.name.toLowerCase()} niveau ${x.l} ?</p><p>Tu récupères <b class="gold">${money(back)}</b> : ${Math.round(F.REFUND * 100)} % de ce que tu as payé pour sa construction et ses améliorations (${money(F.investedIn(f(), sel))}).</p>`, buttons: [{ label: 'Annuler', value: false }, { label: `Démolir (+${fmt(back)})`, value: true, primary: true }] });
@@ -318,6 +319,36 @@ export function mount(view, { wallet, backend }) {
       const sel0 = sel, back2 = F.refundOf(f(), sel0);
       act(0, () => F.demolish(f(), sel0), 'demolish', `Bâtiment démoli : +${fmt(back2)} ${CUR}`, () => { if (back2 > 0) wallet.credit('farmrefund', back2, { what: 'demolish' }); });
     };
+  }
+
+  // Plusieurs niveaux d'un coup, chantiers terminés tout de suite (prix de chaque niveau + accélération)
+  function multiHTML(fm, x) {
+    const room = F.maxLevel(fm, x.t) - x.l;
+    if (!room) return '';
+    const opts = [1, 5, 10].filter((n) => n <= room).map((n) => ({ n, q: F.upgradeQuote(fm, sel, n, wallet.balance) }));
+    const qm = F.upgradeQuote(fm, sel, 'max', wallet.balance);
+    const btn = (key, label, q) => `<button class="btn btn-ghost btn-sm" data-multi="${key}" ${q.err ? 'disabled' : ''} title="${q.err || `Jusqu'au niveau ${q.to} tout de suite`}"><b>${label}</b><small>${q.total ? `${fmt(q.total)} ${CUR}` : '—'}</small></button>`;
+    return `<div class="fm-multi"><small>Tout de suite, chantiers terminés</small><div class="fm-multi-btns">${opts.map(({ n, q }) => btn(n, `+${n}`, q)).join('')}${btn('max', qm.err ? 'Max' : `Max (+${qm.n})`, qm)}</div></div>`;
+  }
+  async function upgradeNow(i, n) {
+    F.tick(f());
+    const fm = f(), x = F.tile(fm, i), q = F.upgradeQuote(fm, i, n, wallet.balance);
+    if (!x || q.err) { toast(q.err || 'Rien à améliorer ici', 'error'); sfx.lose(); return; }
+    const d = F.B[x.t], s = q.n > 1 ? 'x' : '';
+    const ok = await modal({ title: `${d.name} : +${q.n} niveau${s}`, html: `<p>Passer ${d.name.toLowerCase()} du niveau ${x.l} au niveau <b>${q.to}</b> tout de suite, sans attendre les chantiers.</p>
+      <ul class="fm-replay-cost"><li><span>Améliorations (${q.n} niveau${s})</span><b>${money(q.build)}</b></li><li><span>Chantiers terminés tout de suite</span><b>${money(q.rush)}</b></li><li><span>Total</span><b>${money(q.total)}</b></li></ul>`,
+      buttons: [{ label: 'Annuler', value: false }, { label: `Améliorer (${fmt(q.total)})`, value: true, primary: true }] });
+    if (!ok || !alive) return;
+    // l'état a pu changer pendant la question : on rechiffre le même nombre de niveaux
+    F.tick(f());
+    const q2 = F.upgradeQuote(f(), i, q.n, wallet.balance);
+    if (q2.err || q2.n !== q.n || q2.total > q.total) { toast(q2.err || 'Le prix a changé, réessaie', 'error'); sfx.lose(); side(); return; }
+    if (!wallet.debit('farm', q2.total, { what: 'upgrade', levels: q2.n, build: q2.build, rush: q2.rush })) { toast(`Pas assez de ${CUR}`, 'error'); sfx.lose(); return; }
+    F.upgradeMulti(f(), i, q2.n);
+    save(wallet, 'upgrade', { levels: q2.n });
+    sfx.coin();
+    toast(`<b>${d.name}</b> niveau ${q2.to} !`, 'win', 3000);
+    refreshBoard(); side(); numbers();
   }
 
   // production horaire si la case i contenait `tile` (null = case vide), le reste de la ferme ne bougeant pas

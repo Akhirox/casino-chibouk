@@ -49,21 +49,27 @@ export function mount(view, { wallet }) {
     pz = generateTango(lv);
     g = pz.givens.map((row) => [...row]);
     history = [];
-    state = 'play';
+    // le chrono ne part qu'au clic sur « Commencer », posé au centre de la grille (floutée d'ici là)
+    state = 'ready';
     const signAt = {};
     for (const k of pz.cons) signAt[`${k.r1},${k.c1},${k.r2 === k.r1 ? 'h' : 'v'}`] = k;
     stage.innerHTML = `<div class="fg-bar"><span class="fg-timer" id="fg-time">0:00,00</span><span class="fg-info" id="fg-info"></span>
-        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en choisir une autre">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
-      <div class="tg-board" id="tg-board">${[...Array(N * N).keys()].map((i) => {
+        <span class="fg-tools"><button class="btn btn-ghost btn-sm" id="fg-new" title="Abandonner cette grille et en lancer une autre du même niveau">Nouvelle grille</button><button class="btn btn-ghost btn-sm" id="fg-undo">Annuler</button><button class="btn btn-ghost btn-sm" id="fg-clear">Tout effacer</button><button class="btn btn-ghost btn-sm" id="fg-rules">Règles</button></span></div>
+      <div class="tg-boardwrap"><div class="tg-board veiled" id="tg-board">${[...Array(N * N).keys()].map((i) => {
         const r = Math.floor(i / N), c = i % N, h = signAt[`${r},${c},h`], v = signAt[`${r},${c},v`];
         return `<div class="tg-cell ${pz.givens[r][c] !== -1 ? 'given' : ''}" data-r="${r}" data-c="${c}"><span class="tg-sym"></span>
           ${h ? `<b class="tg-sign h" data-k="${r},${c},h">${h.t === '=' ? '=' : '×'}</b>` : ''}${v ? `<b class="tg-sign v" data-k="${r},${c},v">${v.t === '=' ? '=' : '×'}</b>` : ''}</div>`;
-      }).join('')}</div>`;
+      }).join('')}</div>
+      <div class="tg-cover" id="tg-cover"><button class="btn btn-gold btn-lg" id="tg-go">Commencer</button><small>${TANGO_LEVELS[lv].name}</small><button class="btn btn-ghost btn-sm" id="tg-lv">Changer de niveau</button></div></div>`;
     timer && timer.destroy();
-    // V42 : changer de grille sans quitter le jeu (deuxième clic pour confirmer)
-    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; intro(); });
-    timer = makeTimer($('#fg-time', stage)); timer.start();
-    guard && guard.destroy(); guard = createGuard(stage);
+    guard && guard.destroy(); guard = null;
+    // changer de grille sans quitter le jeu, au même niveau (deuxième clic pour confirmer, sauf avant le départ)
+    bindNewGrid($('#fg-new', stage), () => { timer && timer.destroy(); guard && guard.destroy(); guard = null; start(); }, () => state !== 'play');
+    timer = makeTimer($('#fg-time', stage));
+    // compteur affiché dès maintenant : la barre garde la même hauteur au départ du chrono
+    $('#fg-info', stage).textContent = `${g.flat().filter((v) => v !== -1).length} / ${N * N} cases`;
+    $('#tg-go', stage).onclick = go;
+    $('#tg-lv', stage).onclick = intro;
     $('#fg-undo', stage).onclick = undo;
     $('#fg-clear', stage).onclick = () => { if (state !== 'play') return; snapshot(); g = pz.givens.map((row) => [...row]); render(); };
     $('#fg-rules', stage).onclick = () => modal({ title: 'Règles du Tango', html: RULES, buttons: [{ label: 'Compris', value: true, primary: true }] });
@@ -87,7 +93,17 @@ export function mount(view, { wallet }) {
       render();
     });
     sfx.click();
+  }
+
+  // départ : la grille apparaît et le chrono part au même instant (la souris est déjà au milieu de la grille)
+  function go() {
+    if (state !== 'ready' || !alive) return;
+    state = 'play';
+    $('#tg-cover', stage).remove();
+    $('#tg-board', stage).classList.remove('veiled');
     render();
+    timer.start();
+    guard = createGuard(stage);
   }
 
   const snapshot = () => { history.push(g.map((row) => [...row])); if (history.length > 300) history.shift(); };
@@ -163,7 +179,7 @@ export function mount(view, { wallet }) {
   const onKey = (e) => {
     if (document.querySelector('.modal-backdrop') || e.target.closest('input,textarea')) return;
     if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); undo(); }
-    else if (state !== 'play' && e.key === 'Enter' && !e.target.closest('button')) start();
+    else if ((state === 'intro' || state === 'done') && e.key === 'Enter' && !e.target.closest('button')) start();
   };
   document.addEventListener('keydown', onKey);
   intro();
